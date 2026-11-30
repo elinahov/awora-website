@@ -4,7 +4,7 @@ import { mergePricing } from './config.js';
 import * as seed from '../data/seed.js';
 
 const fallback = {
-  colors: seed.COLORS, combos: seed.COMBOS, collections: seed.COLLECTIONS, products: seed.PRODUCTS,
+  colors: seed.COLORS, combos: seed.COMBOS, collections: seed.COLLECTIONS, products: seed.PRODUCTS.filter(p => p.published !== false),
   pricing: mergePricing(null), source: 'seed'
 };
 

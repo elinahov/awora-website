@@ -66,6 +66,9 @@ export default function Catalog() {
 
   useReveal([t.lang, list.length, f.category, f.collection, f.sections, f.type]);
   const showCoverFilters = f.category !== 'decor';
+  // Only offer categories and collections that have published products (objects are hidden for now).
+  const hasDecor = products.some(p => p.category === 'decor');
+  const liveCollections = collections.filter(c => products.some(p => p.collection === c.id));
 
   return (
     <section className="catalog page-pad">
@@ -76,13 +79,13 @@ export default function Catalog() {
         </header>
         <div className={`filters${showCoverFilters ? '' : ' filters--decor'}`}>
           <Chips tone="petal" className="filter--category" label={t('cat.category')} value={f.category} onChange={v => set('category', v)}
-            options={[{ id: 'all', label: t('cat.all'), icon: Ico.all }, { id: 'cover', label: t('cat.covers'), icon: Ico.cover }, { id: 'outline', label: t('cat.outlines'), icon: Ico.outline }, { id: 'decor', label: t('cat.decor'), icon: Ico.decor }]} />
+            options={[{ id: 'all', label: t('cat.all'), icon: Ico.all }, { id: 'cover', label: t('cat.covers'), icon: Ico.cover }, { id: 'outline', label: t('cat.outlines'), icon: Ico.outline }, ...(hasDecor ? [{ id: 'decor', label: t('cat.decor'), icon: Ico.decor }] : [])]} />
           {showCoverFilters && <Chips tone="butter" className="filter--sections" label={t('cat.sections')} value={f.sections} onChange={v => set('sections', v)}
             options={[{ id: 'any', label: t('cat.any') }, ...['1', '2', '3', '4'].map(n => ({ id: n, label: n, icon: <Dots n={+n} /> }))]} />}
           {showCoverFilters && <Chips tone="mint" className="filter--type" label={t('cat.type')} value={f.type} onChange={v => set('type', v)}
             options={[{ id: 'any', label: t('cat.any') }, { id: 'switch', label: t('cat.type.switch'), icon: Ico.switch }, { id: 'socket', label: t('cat.type.socket'), icon: Ico.socket }, { id: 'mixed', label: t('cat.type.mixed'), icon: Ico.mixed }]} />}
           <Chips tone="periwinkle" className="filter--collection" label={t('cat.collection')} value={f.collection} onChange={v => set('collection', v)}
-            options={[{ id: 'all', label: t('cat.all'), icon: Ico.all }, ...collections.map(c => ({ id: c.id, label: t.pick(c.name), icon: <i className="chip__swatch" style={{ background: `var(--${c.color})` }} /> }))]} />
+            options={[{ id: 'all', label: t('cat.all'), icon: Ico.all }, ...liveCollections.map(c => ({ id: c.id, label: t.pick(c.name), icon: <i className="chip__swatch" style={{ background: `var(--${c.color})` }} /> }))]} />
           {list.length !== products.length && <button className="filters__clear" onClick={() => setParams({}, { replace: true })}>{t('cat.reset')}</button>}
         </div>
         <p className="count">{t('cat.count', { n: list.length })}</p>

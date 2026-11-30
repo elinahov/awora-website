@@ -16,7 +16,7 @@ const { FRAME_MM, PITCH_MM } = await import(pathToFileURL(join(root, 'src', 'lib
 
 // Catalog: live data from Supabase when the build has its keys, otherwise the bundled seed.
 const env = { ...loadEnv('production', root, ''), ...process.env };
-let catalog = { colors: seed.COLORS, combos: seed.COMBOS, collections: seed.COLLECTIONS, products: seed.PRODUCTS, pricing: mergePricing(null), source: 'seed' };
+let catalog = { colors: seed.COLORS, combos: seed.COMBOS, collections: seed.COLLECTIONS, products: seed.PRODUCTS.filter(p => p.published !== false), pricing: mergePricing(null), source: 'seed' };
 if (env.VITE_SUPABASE_URL && env.VITE_SUPABASE_ANON_KEY) {
   try {
     const { createClient } = await import('@supabase/supabase-js');

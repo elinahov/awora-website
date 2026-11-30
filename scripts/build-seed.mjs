@@ -15,7 +15,7 @@ const sql = [
   rows('colors', ['id', 'hex', 'name', 'available', 'sort'], sorted(COLORS).map(c => ({ ...c, available: c.available !== false }))),
   rows('combos', ['id', 'name', 'base', 'pattern', 'accent', 'sort'], sorted(COMBOS)),
   rows('collections', ['id', 'name', 'color', 'sort'], sorted(COLLECTIONS)),
-  rows('products', ['slug', 'category', 'kind', 'collection', 'name', 'blurb', 'defaults', 'sort'], sorted(PRODUCTS)),
+  rows('products', ['slug', 'category', 'kind', 'collection', 'name', 'blurb', 'defaults', 'published', 'sort'], sorted(PRODUCTS).map(p => ({ ...p, published: p.published !== false }))),
   '-- Prices: inserted once, so edits made in /admin are not overwritten by re-running this file.',
   `insert into public.settings (key, value) values ('pricing', ${q(pricingFromSeed())})\non conflict (key) do nothing;\n`
 ].join('\n');

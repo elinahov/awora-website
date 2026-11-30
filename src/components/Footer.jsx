@@ -22,7 +22,6 @@ export default function Footer() {
         <nav className="footer__col" aria-label={t('footer.shop')}>
           <h3>{t('footer.shop')}</h3>
           <Link to={t.path('/catalog?category=cover')}>{t('cat.covers')}</Link>
-          <Link to={t.path('/catalog?category=decor')}>{t('cat.decor')}</Link>
           <Link to={t.path('/product/clover-duo')}>{t('nav.build')}</Link>
         </nav>
         <nav className="footer__col" aria-label={t('footer.info')}>

@@ -130,7 +130,9 @@ export const COLLECTIONS = [
 
 const cover = (slug, collection, name, blurb, d) => ({ slug, category: 'cover', kind: 'cover', collection, name, blurb, defaults: d });
 const outline = (slug, name, blurb, d) => ({ slug, category: 'outline', kind: 'outline', collection: 'outlines', name, blurb, defaults: d });
-const decor = (slug, kind, name, blurb, d) => ({ slug, category: 'decor', kind, collection: 'objects', name, blurb, defaults: d });
+// Objects (trays, frames, mirrors) are not sold yet: `published: false` keeps them out of the shop.
+// Flip it (or tick "Published" in /admin → Products) when they launch.
+const decor = (slug, kind, name, blurb, d) => ({ slug, category: 'decor', kind, collection: 'objects', name, blurb, defaults: d, published: false });
 
 export const PRODUCTS = [
   cover('wave-switch', 'waves',

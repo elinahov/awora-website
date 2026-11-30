@@ -17,7 +17,7 @@ export default function ProductCard({ product, index = 0 }) {
     <Link to={t.path(`/product/${product.slug}`)} className="card reveal" style={{ '--d': `${(index % 4) * 70}ms` }}>
       <div className={`card__stage field--${frame}`}>
         <span className={`card__mark card__mark--${MARKS[index % MARKS.length]}`} aria-hidden="true" />
-        <div className="card__inner"><ProductPreview config={cfg} className="card__img" title={t.pick(product.name)} /></div>
+        <div className="card__inner"><ProductPreview config={cfg} className="card__img" title={t.pick(product.name)} realistic /></div>
         <ArrowDot />
       </div>
       <div className="card__body">

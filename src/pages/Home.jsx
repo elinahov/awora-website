@@ -11,7 +11,7 @@ import ProductPreview from '../components/ProductPreview.jsx';
 import ProductCard from '../components/ProductCard.jsx';
 import Living, { HOME_FLIGHTS } from '../components/Living.jsx';
 import { AWMark } from '../components/Logo.jsx';
-import { ArcBadge, ArrowDot, Count, HalfMoons, Ribbons, Sticker } from '../components/Decor.jsx';
+import { ArcBadge, Count, HalfMoons, Ribbons, Sticker } from '../components/Decor.jsx';
 
 const HERO_SLUGS = ['clover-duo', 'cloud-switch', 'dotty-socket', 'flower-switch', 'wavy-trio', 'wave-switch']; // switch & socket covers only
 const WALK_PRODUCT = 'clover-duo';
@@ -172,73 +172,54 @@ function Bands() {
   );
 }
 
-/* ---------- bento: routes + a live mini studio ---------- */
-function MiniStudio() {
+/* ---------- a live mini studio, the same cover as the configurator ---------- */
+// Starting design: a navy cloud cover with a yellow grid and a yellow lever.
+const STUDIO_START = { shape: 'cloud', pattern: 'grid', colors: { base: 'navy', pattern: 'yellow', accent: 'yellow' } };
+
+function Studio() {
   const t = useT();
   const { products, combos, colors } = useCatalog();
   const product = products.find(p => p.slug === WALK_PRODUCT);
-  const [picked, setCombo] = useState('classic');
-  const [shape, setShape] = useState('clover');
+  const ok = id => colors.some(c => c.id === id && isAvailable(c));
+  const startColors = Object.values(STUDIO_START.colors).every(ok) ? STUDIO_START.colors : null;
+  const [picked, setColors] = useState(null);
+  const [shape, setShape] = useState(STUDIO_START.shape);
   if (!product) return null;
-  const combo = combos.some(c => c.id === picked) ? picked : combos[0]?.id; // 'classic' may be hidden while a color is out of stock
-  const cfg = { ...initialConfig(product, combos, combo), shape };
-  const hex = id => colors.find(c => c.id === id)?.hex;
-  return (
-    <div className="bento__card bento__studio reveal" style={{ '--d': '160ms' }}>
-      <div className="studio__copy">
-        <h3>{t('try.t')}</h3>
-        <p>{t('try.d')}</p>
-      </div>
-      <div className={`studio__stage field--${fieldFor(cfg.colors.base, 'ivory')}`}>
-        <ProductPreview config={cfg} className="studio__img" title={t.pick(product.name)} />
-      </div>
-      <div className="studio__ctrl">
-        <span className="studio__label">{t('try.pairs')}</span>
-        <div className="studio__row">
-          {combos.map(c => (
-            <button key={c.id} className={`combo${combo === c.id ? ' on' : ''}`} aria-pressed={combo === c.id} title={t.pick(c.name)} aria-label={t.pick(c.name)} onClick={() => setCombo(c.id)}>
-              <span style={{ '--a': hex(c.base), '--b': hex(c.pattern), '--c': hex(c.accent) }} />
-            </button>
-          ))}
-        </div>
-        <span className="studio__label">{t('try.shapes')}</span>
-        <div className="studio__row">
-          {COVER_SHAPES.map(s => <button key={s.id} className={`pill${shape === s.id ? ' on' : ''}`} aria-pressed={shape === s.id} onClick={() => setShape(s.id)}>{t.pick(s.name)}</button>)}
-        </div>
-        <Link className="btn btn--cream magnet" to={t.path(`/product/${WALK_PRODUCT}?combo=${combo}&shape=${shape}`)}>{t('try.cta')} <span aria-hidden="true">→</span></Link>
-      </div>
-    </div>
-  );
-}
-
-function Bento() {
-  const t = useT();
-  const { products, combos } = useCatalog();
-  const pick = s => products.find(p => p.slug === s);
-  const card = (k, to, slug, cls, shape) => {
-    const p = pick(slug); if (!p) return null;
-    return (
-      <Link to={to} className={`bento__card bento__route ${cls} reveal`}>
-        <div className="bento__head"><h3>{t(`routes.${k}.t`)}</h3><ArrowDot /></div>
-        <p>{t(`routes.${k}.d`)}</p>
-        <ProductPreview config={initialConfig(p, combos)} className="bento__img" />
-        {shape}
-      </Link>
-    );
+  const base = initialConfig(product, combos);
+  const cfg = {
+    ...base, sections: 1, slots: base.slots.map(() => 'k1'), levers: normLevers(), orientation: 'h',
+    pattern: STUDIO_START.pattern, shape,
+    colors: picked || startColors || base.colors
   };
+  const combo = combos.find(c => c.base === cfg.colors.base && c.pattern === cfg.colors.pattern && c.accent === cfg.colors.accent)?.id;
+  const hex = id => colors.find(c => c.id === id)?.hex;
+  const query = new URLSearchParams(configToQuery(cfg)).toString();
   return (
-    <section className="bento sec-pad" id="routes">
+    <section className="studio-sec sec-pad" id="studio">
       <div className="wrap">
-        <div className="sec-head">
-          <div><p className="eyebrow reveal">{t('routes.eyebrow')}</p><h2 className="h2 reveal">{t('bento.title')}</h2></div>
-          <div className="tags reveal" aria-hidden="true">
-            <span className="tag tag--ink">{t('stick.colors')}</span><span className="tag tag--petal">{t('stick.measure')}</span><span className="tag tag--line">{t('stick.sections')}</span>
+        <div className="bento__card bento__studio reveal">
+          <div className="studio__copy">
+            <h3>{t('try.t')}</h3>
+            <p>{t('try.d')}</p>
           </div>
-        </div>
-        <div className="bento__grid">
-          {card('covers', t.path('/catalog?category=cover'), 'wave-switch', 'bento--peri', <span className="bento__blob" />)}
-          {card('objects', t.path('/catalog?category=decor'), 'cloud-tray', 'bento--butter', <span className="bento__moon" />)}
-          <MiniStudio />
+          <div className={`studio__stage field--${fieldFor(cfg.colors.base, 'ivory')}`}>
+            <ProductPreview config={cfg} className="studio__img" title={t.pick(product.name)} realistic />
+          </div>
+          <div className="studio__ctrl">
+            <span className="studio__label">{t('try.pairs')}</span>
+            <div className="studio__row">
+              {combos.map(c => (
+                <button key={c.id} className={`combo${combo === c.id ? ' on' : ''}`} aria-pressed={combo === c.id} title={t.pick(c.name)} aria-label={t.pick(c.name)} onClick={() => setColors({ base: c.base, pattern: c.pattern, accent: c.accent })}>
+                  <span style={{ '--a': hex(c.base), '--b': hex(c.pattern), '--c': hex(c.accent) }} />
+                </button>
+              ))}
+            </div>
+            <span className="studio__label">{t('try.shapes')}</span>
+            <div className="studio__row">
+              {COVER_SHAPES.map(s => <button key={s.id} className={`pill${shape === s.id ? ' on' : ''}`} aria-pressed={shape === s.id} onClick={() => setShape(s.id)}>{t.pick(s.name)}</button>)}
+            </div>
+            <Link className="btn btn--cream magnet" to={t.path(`/product/${WALK_PRODUCT}?${query}`)}>{t('try.cta')} <span aria-hidden="true">→</span></Link>
+          </div>
         </div>
       </div>
     </section>
@@ -508,15 +489,15 @@ export default function Home() {
     <>
       <Hero />
       <Bands />
-      <Bento />
       <Featured />
+      <Studio />
       <Walk />
       <Manifesto />
       <Colors />
       <How />
       <Faq />
       <Contact />
-      <Living flights={flights} quiet=".grid, .faq__list, .walk, .bento__grid, .manifesto" />
+      <Living flights={flights} quiet=".grid, .faq__list, .walk, .bento__studio, .manifesto" />
     </>
   );
 }

@@ -14,20 +14,12 @@ export default {
   "hero.eyebrow": "Objects that make you smile",
   "hero.l1": "Dopamine decor,",
   "hero.l2": "positive energy.",
-  "hero.sub": "Switch covers and small home objects in the shape, pattern and colors you choose.",
+  "hero.sub": "Switch and socket covers in the shape, pattern and colors you choose.",
   "hero.cta1": "Build yours",
   "hero.cta2": "Browse the catalog",
   "hero.scroll": "Scroll",
   "hero.tile": "Open",
 
-  "routes.eyebrow": "Where to start",
-  "routes.covers.t": "Switch covers",
-  "routes.covers.d": "One to four sections, for switches and sockets. Slides over the frame you already have.",
-  "routes.objects.t": "Objects",
-  "routes.objects.d": "Trays, frames and mirrors for the corners you pass every day.",
-  "routes.build.t": "Build your own",
-  "routes.build.d": "Pick a shape, a pattern and three colors. Watch it change as you go.",
-  "routes.go": "Open",
 
   "walk.eyebrow": "Shapes, patterns, colors",
   "walk.title": "Pick a design. Make it yours.",
@@ -64,7 +56,7 @@ export default {
   "faq.q2": "Will it fit my switch?",
   "faq.a2": "Frames differ between brands, so every cover is made to your measurements. The measuring guide shows what to measure.",
   "faq.q3": "What is it made of?",
-  "faq.a3": "Covers and objects are 3D-printed in plastic, layer by layer. You will see a fine printed texture on the surface.",
+  "faq.a3": "Covers are 3D-printed in plastic, layer by layer. You will see a fine printed texture on the surface.",
   "faq.q4": "Can I order now?",
   "faq.a4": "Yes. Add your designs to the cart and check out. There is no online payment: we contact you to confirm the measurements, delivery and payment.",
   "faq.q5": "Can I get a custom shape or color?",
@@ -186,7 +178,6 @@ export default {
   "band.3": "Small details",
   "band.4": "Happy spaces",
 
-  "bento.title": "Three easy ways to begin.",
 
   "try.t": "Try it right here",
   "try.d": "Tap a color pair or a shape. It is the same cover you will find in the configurator.",
@@ -233,7 +224,7 @@ export default {
   "guide.photo": "Not sure about the numbers? Send us that photo with a ruler and we'll check the fit with you.",
 
   "meta.title": "Awora — Objects that make you smile",
-  "meta.desc": "Awora makes colorful switch covers and small home objects you customize: pick a shape, a pattern and your colors.",
+  "meta.desc": "Awora makes colorful switch and socket covers you customize: pick a shape, a pattern and your colors.",
 
   "nav.account": "Account",
   "nav.admin": "Admin",
@@ -300,10 +291,10 @@ export default {
   "st.delivered": "Delivered",
   "st.cancelled": "Cancelled",
 
-  "seo.home.title": "Awora — Custom switch covers & home objects, 3D-printed in Armenia",
+  "seo.home.title": "Awora — Custom switch & socket covers, 3D-printed in Armenia",
   "seo.home.desc": "Design your own switch and socket covers: {shapes} shapes, {patterns} patterns, {colors} colors. 3D-printed to your measurements, from {price}. No electrician needed.",
-  "seo.catalog.title": "Switch covers, socket covers & home objects — Catalog | Awora",
-  "seo.catalog.desc": "Browse {n} designs: one- to four-section switch and socket covers, trays, frames and a mirror. Open any design and change its shape, pattern and colors.",
+  "seo.catalog.title": "Switch & socket covers — Catalog | Awora",
+  "seo.catalog.desc": "Browse {n} designs: one- to four-section switch and socket covers and outline frames. Open any design and change its shape, pattern and colors.",
   "seo.guide.title": "How to measure your switch or socket for a cover | Awora",
   "seo.guide.desc": "Measure your switch or socket frame in a minute so your Awora cover fits, and see how ordering and delivery work.",
   "seo.product.title": "{name} — custom {kind} | Awora",
