@@ -20,7 +20,7 @@ create table if not exists public.combos (
 create table if not exists public.collections (
   id text primary key,
   name jsonb not null,
-  color text references public.colors(id),
+  color text, -- brand swatch token (ivory, petal, butter…), not a filament color
   sort int not null default 0
 );
 
@@ -144,3 +144,6 @@ alter table public.products add constraint products_kind_check check (kind in ('
 
 -- Migration (safe to re-run): colors can be marked "available soon" (shown greyed out, can't be ordered).
 alter table public.colors add column if not exists available boolean not null default true;
+
+-- Migration (safe to re-run): a collection's color is a brand swatch token (CSS var name), not a filament color id.
+alter table public.collections drop constraint if exists collections_color_fkey;

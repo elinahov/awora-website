@@ -3,12 +3,13 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useT } from '../i18n.jsx';
 import { useCart } from '../cart.jsx';
 import { useCatalog } from '../lib/catalog.jsx';
+import { designName } from '../lib/design.js';
 import { formatAMD, priceOf } from '../lib/config.js';
 import ProductPreview from './ProductPreview.jsx';
 
 export default function CartDrawer() {
   const t = useT();
-  const { products, pricing } = useCatalog();
+  const { products, combos, pricing } = useCatalog();
   const { items, setQty, remove, open, setOpen } = useCart();
   // live prices, in case the admin changed them since the item was added
   const priced = items.map(i => ({ ...i, price: priceOf(i.config, pricing) }));
@@ -38,7 +39,7 @@ export default function CartDrawer() {
                   <li key={i.id} className="line">
                     <div className="line__img"><ProductPreview config={i.config} /></div>
                     <div className="line__body">
-                      <Link to={t.path(`/product/${i.slug}`)} onClick={() => setOpen(false)}><b>{p ? t.pick(p.name) : i.slug}</b></Link>
+                      <Link to={t.path(`/product/${i.slug}`)} onClick={() => setOpen(false)}><b>{p ? designName(i.config, p, combos, t) : i.slug}</b></Link>
                       <code>{i.code}</code>
                       <div className="line__row">
                         <div className="qty" aria-label={t('cart.qty')}>

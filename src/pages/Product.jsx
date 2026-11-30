@@ -9,6 +9,7 @@ import ProductPreview, { LeverIcon } from '../components/ProductPreview.jsx';
 import { Opts, Swatches } from '../components/Options.jsx';
 import Palette from '../components/Palette.jsx';
 import { track } from '../lib/analytics.js';
+import { designLede, designName, isCustomized } from '../lib/design.js';
 
 // Line icons for the configurator headings (stroke = currentColor).
 const ICONS = {
@@ -59,6 +60,7 @@ export default function Product() {
   const log = (option, value) => track('configurator_option', { option, value: String(value), product: product.slug, kind: cfg.kind });
   const setColor = (k, v) => setCfg(c => ({ ...c, colors: { ...c.colors, [k]: v } }));
   const price = priceOf(cfg, pricing), code = configCode(cfg);
+  const custom = isCustomized(cfg, product, combos), title = designName(cfg, product, combos, t);
   const activeCombo = combos.find(c => c.base === cfg.colors.base && c.pattern === cfg.colors.pattern && c.accent === cfg.colors.accent);
   const hex = id => colors.find(c => c.id === id)?.hex;
   const mini = shape => <ProductPreview className="opt__icon" config={{ kind: cfg.kind, sections: 1, slots: ['blank'], shape, orientation: 'h', pattern: 'plain', colors: { ...cfg.colors, base: light(hex(cfg.colors.base)) ? '#2D3A6A' : cfg.colors.base } }} />;
@@ -87,11 +89,11 @@ export default function Product() {
   return (
     <section className="product page-pad">
       <div className="wrap">
-        <nav className="crumbs" aria-label="Breadcrumb"><Link to={t.path('/catalog')}>{t('p.back')}</Link><span aria-hidden="true">/</span><span>{t.pick(product.name)}</span></nav>
+        <nav className="crumbs" aria-label="Breadcrumb"><Link to={t.path('/catalog')}>{t('p.back')}</Link><span aria-hidden="true">/</span><span>{title}</span></nav>
         <div className="product__grid">
           <div className="product__stage">
             <div className="stage stage--neutral">
-              <ProductPreview config={cfg} className="stage__img" title={t.pick(product.name)} realistic />
+              <ProductPreview config={cfg} className="stage__img" title={title} realistic />
             </div>
             <div className="combos">
               <span className="field__label">{t('p.combos')}</span>
@@ -108,8 +110,9 @@ export default function Product() {
           </div>
 
           <div className="product__side">
-            <h1 className="h1 product__title">{t.pick(product.name)}</h1>
-            <p className="lede">{t.pick(product.blurb)}</p>
+            <h1 className="h1 product__title">{title}</h1>
+            <p className="lede">{custom ? designLede(cfg, t) : t.pick(product.blurb)}</p>
+            {custom && <p className="small product__from">{t('p.design.from', { name: t.pick(product.name) })}</p>}
 
             <div className="panel">
               <div className="tabs" role="tablist">

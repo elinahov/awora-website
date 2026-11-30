@@ -325,6 +325,7 @@ h1, h2, h3, p { margin: 0; }
 .combo span { display: block; width: 100%; height: 100%; border-radius: 50%; background: conic-gradient(var(--a) 0 50%, var(--b) 0 80%, var(--c) 0); box-shadow: inset 0 0 0 1px rgba(45, 58, 106, .14); }
 .combos__name { display: block; margin-top: 10px; font-size: 14px; font-weight: 700; }
 .product__title { margin-bottom: 4px; }
+.product__from { margin-top: 8px; color: var(--ink-soft); }
 .panel { margin-top: 28px; background: var(--paper-2); border-radius: 32px; padding: 8px clamp(18px, 2.6vw, 34px) 26px; }
 .tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-bottom: 1.5px solid var(--line); }
 .tab { padding: 20px 4px 16px; font-size: clamp(15px, 1.4vw, 18px); color: var(--ink-soft); position: relative; transition: color .3s; }

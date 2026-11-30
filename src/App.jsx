@@ -24,19 +24,10 @@ import Palette from './pages/admin/Palette.jsx';
 import Prices from './pages/admin/Prices.jsx';
 import { useMagnet } from './lib/motion.js';
 
-const preferredLang = () => {
-  try { const s = localStorage.getItem('awora.lang'); if (LANGS.includes(s)) return s; } catch { /* ignore */ }
-  return DEFAULT_LANG;
-};
-
 function LangLayout() {
   const { lang } = useParams();
   const { pathname, hash } = useLocation();
   const catalog = useCatalog();
-  useEffect(() => {
-    if (!LANGS.includes(lang)) return;
-    try { localStorage.setItem('awora.lang', lang); } catch { /* ignore */ }
-  }, [lang]);
   // title, description, canonical, hreflang and robots for the current page (same as the prerendered HTML)
   useEffect(() => { if (LANGS.includes(lang)) applySeo(seoFor({ path: pathname, catalog })); }, [lang, pathname, catalog]);
   // new page → top; in-page hash → that section (below the fixed nav)
@@ -46,7 +37,7 @@ function LangLayout() {
     requestAnimationFrame(go); const t = setTimeout(go, 400); return () => clearTimeout(t);
   }, [pathname, hash]);
   useMagnet();
-  if (!LANGS.includes(lang)) return <Navigate to={`/${preferredLang()}${pathname}`} replace />;
+  if (!LANGS.includes(lang)) return <Navigate to={`/${DEFAULT_LANG}${pathname}`} replace />;
   return (
     <LangProvider lang={lang}>
       <Nav />
@@ -61,7 +52,7 @@ function LangLayout() {
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<Navigate to={`/${preferredLang()}`} replace />} />
+      <Route path="/" element={<Navigate to={`/${DEFAULT_LANG}`} replace />} />
       <Route path="/:lang" element={<LangLayout />}>
         <Route index element={<Home />} />
         <Route path="catalog" element={<Catalog />} />

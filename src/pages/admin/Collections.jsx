@@ -1,9 +1,13 @@
-import { useCatalog } from '../../lib/catalog.jsx';
 import RowsEditor from './RowsEditor.jsx';
 
+// A collection's color is a brand swatch (a CSS token in styles.css), shown as the catalog filter chip.
+const SWATCHES = [
+  ['ivory', 'Ivory'], ['periwinkle', 'Light blue'], ['petal', 'Rose'], ['butter', 'Wasabi'],
+  ['persimmon', 'French blue'], ['lilac', 'Rose tint'], ['mint', 'Wasabi tint']
+];
+const colorOpts = [{ value: '', label: '—' }, ...SWATCHES.map(([value, label]) => ({ value, label }))];
+
 export default function Collections() {
-  const { colors } = useCatalog();
-  const colorOpts = [{ value: '', label: '—' }, ...colors.map(c => ({ value: c.id, label: c.name.en }))];
   return (
     <RowsEditor table="collections" title="Collections" hint="Collections group products in the catalog filter."
       blank={{ id: '', name: { en: '', hy: '' }, color: null }}

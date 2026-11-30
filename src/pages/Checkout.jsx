@@ -5,6 +5,7 @@ import { useCart } from '../cart.jsx';
 import { track } from '../lib/analytics.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useCatalog } from '../lib/catalog.jsx';
+import { designName } from '../lib/design.js';
 import { formatAMD, priceOf } from '../lib/config.js';
 import { Input, Msg } from '../components/Form.jsx';
 import ProductPreview from '../components/ProductPreview.jsx';
@@ -15,7 +16,7 @@ export default function Checkout() {
   const t = useT();
   const cart = useCart();
   const auth = useAuth();
-  const { products, pricing } = useCatalog();
+  const { products, combos, pricing } = useCatalog();
   const [f, setF] = useState(EMPTY);
   const [hp, setHp] = useState('');
   const [busy, setBusy] = useState(false);
@@ -108,7 +109,7 @@ export default function Checkout() {
                 {lines.map(l => (
                   <li key={l.id}>
                     <div className="line__img"><ProductPreview config={l.config} /></div>
-                    <div><b>{l.product ? t.pick(l.product.name) : l.slug}</b><code>{l.code}</code><span className="small">× {l.qty}</span></div>
+                    <div><b>{l.product ? designName(l.config, l.product, combos, t) : l.slug}</b><code>{l.code}</code><span className="small">× {l.qty}</span></div>
                     <span>{formatAMD(l.price * l.qty, t.lang)}</span>
                   </li>
                 ))}
