@@ -242,6 +242,9 @@ h1, h2, h3, p { margin: 0; }
 .swatch { display: flex; flex-direction: column; gap: 10px; font-size: 14px; font-weight: 500; }
 .swatch__chip { aspect-ratio: 1; border-radius: 42% 58% 52% 48% / 48% 42% 58% 52%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(45, 58, 106, .1); transition: border-radius 1.2s var(--ease), transform .8s var(--ease); }
 .swatch:hover .swatch__chip { border-radius: 58% 42% 46% 54% / 40% 58% 42% 60%; transform: rotate(-8deg) scale(1.04); }
+.swatches__soon { margin: 28px 0 14px; font-size: 14px; font-weight: 600; color: var(--ink-soft); }
+.swatch--soon { color: var(--ink-soft); }
+.swatch--soon .swatch__chip { opacity: .4; }
 @media (max-width: 899px) { .colors__in { grid-template-columns: 1fr; } .swatches { grid-template-columns: repeat(3, 1fr); } }
 
 /* ---------------- how / steps ---------------- */
@@ -351,6 +354,11 @@ h1, h2, h3, p { margin: 0; }
 .sw { width: 38px; height: 38px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(45, 58, 106, .18); position: relative; transition: transform .4s var(--ease); }
 .sw:hover { transform: scale(1.1); }
 .sw.on::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--ink); }
+.sw-soon { margin-top: 14px; display: grid; gap: 8px; }
+.sw-soon__label { font-size: 13px; color: var(--ink-soft); }
+.sw--soon { opacity: .35; cursor: not-allowed; }
+.sw--soon:hover { transform: none; }
+.sw--soon::before { content: ""; position: absolute; left: 50%; top: 4px; bottom: 4px; width: 2px; border-radius: 2px; background: var(--ink); transform: translateX(-50%) rotate(45deg); opacity: .55; }
 .reset { display: block; margin: 28px auto 0; font-size: 15px; color: var(--ink-soft); text-decoration: underline; text-underline-offset: 4px; }
 .reset:hover { color: var(--ink); }
 .buy { margin-top: 28px; }

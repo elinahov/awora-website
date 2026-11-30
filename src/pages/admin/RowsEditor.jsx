@@ -4,7 +4,7 @@ import { useCatalog } from '../../lib/catalog.jsx';
 import { Msg } from '../../components/Form.jsx';
 
 // Inline-editable table for small catalog tables (collections, colors, combos).
-// columns: [{ key: 'name.en', label, type: 'text' | 'color' | 'select' | 'number', options?: [{value,label}] }]
+// columns: [{ key: 'name.en', label, type: 'text' | 'color' | 'select' | 'number' | 'checkbox', options?: [{value,label}] }]
 const get = (o, path) => path.split('.').reduce((v, k) => v?.[k], o);
 const setPath = (o, path, val) => {
   const [k, ...rest] = path.split('.');
@@ -68,6 +68,8 @@ export default function RowsEditor({ table, title, columns, blank, hint }) {
                         ? <select value={get(r, c.key) || ''} onChange={e => edit(i, c.key, e.target.value || null)}>
                           {c.options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}
                         </select>
+                        : c.type === 'checkbox'
+                        ? <input type="checkbox" checked={get(r, c.key) !== false} onChange={e => edit(i, c.key, e.target.checked)} />
                         : c.type === 'color'
                           ? <span className="colorcell"><input type="color" value={get(r, c.key) || '#000000'} onChange={e => edit(i, c.key, e.target.value.toUpperCase())} />
                             <input value={get(r, c.key) || ''} onChange={e => edit(i, c.key, e.target.value)} size={8} /></span>

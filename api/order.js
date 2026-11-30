@@ -13,7 +13,7 @@ class Bad extends Error { constructor(msg, status = 400) { super(msg); this.stat
 // Rebuild a configuration from allowed values only. Throws on anything unknown.
 function cleanConfig(raw, product, colorIds) {
   if (!raw || typeof raw !== 'object') throw new Bad('Invalid configuration');
-  const pick = (v, allowed, what) => { if (!allowed.includes(v)) throw new Bad(`Invalid ${what}`); return v; };
+  const pick = (v, allowed, what) => { if (!allowed.includes(v)) throw new Bad(what === 'color' ? 'One of the colors in your cart is not in stock yet. Please pick another color.' : `Invalid ${what}`); return v; };
   const c = raw.colors || {};
   const colors = { base: pick(c.base, colorIds, 'color'), pattern: pick(c.pattern, colorIds, 'color'), accent: pick(c.accent, colorIds, 'color') };
   const pattern = pick(raw.pattern, ids(PATTERNS), 'pattern');
@@ -102,12 +102,12 @@ export default async function handler(req, res) {
     const slugs = [...new Set(items.map(i => String(i.slug || '')))];
     const [prods, cols, set] = await Promise.all([
       db.from('products').select('slug, kind, name, published').in('slug', slugs),
-      db.from('colors').select('id, hex, name'),
+      db.from('colors').select('*'),
       db.from('settings').select('value').eq('key', 'pricing').maybeSingle()
     ]);
     if (prods.error || cols.error) throw new Error((prods.error || cols.error).message);
     const pricing = mergePricing(set.data?.value);
-    const colorIds = cols.data.map(c => c.id);
+    const colorIds = cols.data.filter(c => c.available !== false).map(c => c.id); // "available soon" colors can't be ordered
     const colorsById = Object.fromEntries(cols.data.map(c => [c.id, c]));
 
     const lines = items.map(i => {

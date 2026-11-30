@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useT } from '../i18n.jsx';
-import { useCatalog } from '../lib/catalog.jsx';
-import { fieldFor, initialConfig } from '../lib/config.js';
+import { isAvailable, useCatalog } from '../lib/catalog.jsx';
+import { configToQuery, fieldFor, initialConfig, normLevers, shapesFor } from '../lib/config.js';
 import { COVER_SHAPES, PATTERNS, SECTION_TYPES } from '../data/seed.js';
 import { formatAMD } from '../lib/config.js';
 import { clamp, isMobile, lerp, reducedMotion, useReveal } from '../lib/motion.js';
@@ -177,9 +177,10 @@ function MiniStudio() {
   const t = useT();
   const { products, combos, colors } = useCatalog();
   const product = products.find(p => p.slug === WALK_PRODUCT);
-  const [combo, setCombo] = useState('classic');
+  const [picked, setCombo] = useState('classic');
   const [shape, setShape] = useState('clover');
   if (!product) return null;
+  const combo = combos.some(c => c.id === picked) ? picked : combos[0]?.id; // 'classic' may be hidden while a color is out of stock
   const cfg = { ...initialConfig(product, combos, combo), shape };
   const hex = id => colors.find(c => c.id === id)?.hex;
   return (
@@ -244,11 +245,44 @@ function Bento() {
   );
 }
 
-/* ---------- Room I: pinned horizontal walk through color pairs ---------- */
+/* ---------- Room I: pinned horizontal walk through finished designs ---------- */
+/* Each piece is a full design (shape, sections, pattern, colors), covers and outline frames mixed.
+   It links to the product of its line with the design in the URL, so the configurator opens on it.
+   [kind, shape, slots, pattern, base, pattern color, accent, lever toppers?] */
+const WALK_DESIGNS = [
+  ['cover', 'cloud', ['socket', 'k1'], 'confetti', 'misty', 'yellow', 'yellow'],
+  ['outline', 'wavy', ['k1'], 'plain', 'orange', 'orange', 'red'],
+  ['cover', 'flower', ['socket'], 'plain', 'burgundy', 'sand', 'burgundy'],
+  ['cover', 'cloud', ['socket', 'k1'], 'stripes', 'misty', 'white', 'yellow'],
+  ['cover', 'cloud', ['k1'], 'grid', 'navy', 'yellow', 'yellow'],
+  ['outline', 'cloud', ['k1', 'socket'], 'plain', 'blue', 'blue', 'yellow'],
+  ['cover', 'wavy', ['k1'], 'stripes', 'navy', 'burgundy', 'burgundy'],
+  ['cover', 'cloud', ['k1', 'k1'], 'blobs', 'burgundy', 'white', 'white'],
+  ['cover', 'clover', ['k1'], 'cherries', 'yellow', 'red', 'red', [['clover']]],
+  ['outline', 'flower', ['socket'], 'plain', 'red', 'red', 'white'],
+  ['cover', 'square', ['k1'], 'tiles', 'black', 'yellow', 'yellow'],
+  ['cover', 'cloud', ['k1', 'socket'], 'flowers', 'blue', 'white', 'white'],
+  ['cover', 'circle', ['k1'], 'checks', 'sand', 'misty', 'sand'],
+  ['outline', 'wavy', ['k1', 'k1'], 'plain', 'navy', 'navy', 'sunflower'],
+  ['cover', 'wavy', ['k1'], 'dots', 'white', 'burgundy', 'burgundy']
+];
+const WALK_SLUGS = { cover: 'cloud-switch', outline: 'wavy-outline' };
+const walkConfig = ([kind, shape, slots, pattern, base, pcolor, accent, levers]) => ({
+  kind, shape, pattern, orientation: 'h', sections: slots.length,
+  slots: Array.from({ length: 4 }, (_, i) => slots[i] || slots[slots.length - 1]),
+  levers: normLevers(levers), colors: { base, pattern: pcolor, accent }
+});
+
 function Walk() {
   const t = useT();
-  const { products, combos } = useCatalog();
-  const product = products.find(p => p.slug === WALK_PRODUCT);
+  const { products, colors } = useCatalog();
+  const pieces = WALK_DESIGNS.map(walkConfig).filter(cfg => products.some(p => p.slug === WALK_SLUGS[cfg.kind]));
+  const nameOf = (list, id) => t.pick(list.find(o => o.id === id)?.name || { en: id, hy: id });
+  // placard: the pattern (or the color, when plain) and the shape, plus "outline" for frames
+  const label = cfg => ({
+    title: cfg.pattern === 'plain' ? nameOf(colors, cfg.colors.base) : nameOf(PATTERNS, cfg.pattern),
+    sub: `${nameOf(shapesFor(cfg.kind), cfg.shape)}${cfg.kind === 'outline' ? ` · ${t('walk.outline')}` : ''}`
+  });
   const secRef = useRef(null), trackRef = useRef(null), barRef = useRef(null);
   const [n, setN] = useState(1);
   useEffect(() => {
@@ -262,15 +296,15 @@ function Walk() {
         last = p;
         track.style.transform = `translate3d(${-p * dist}px,0,0)`;
         bar.style.transform = `scaleX(${p})`;
-        setN(Math.min(combos.length, 1 + Math.floor(p * combos.length)));
+        setN(Math.min(pieces.length, 1 + Math.floor(p * pieces.length)));
       }
       raf = requestAnimationFrame(step);
     };
     size(); raf = requestAnimationFrame(step);
     const ro = new ResizeObserver(size); ro.observe(track); addEventListener('resize', size);
     return () => { cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('resize', size); };
-  }, [combos.length]);
-  if (!product) return null;
+  }, [pieces.length]);
+  if (!pieces.length) return null;
   const fields = ['ivory', 'periwinkle', 'petal', 'butter', 'lilac', 'mint', 'ivory', 'petal'];
   return (
     <section className="walk" id="walk" ref={secRef} aria-labelledby="walk-title">
@@ -282,21 +316,25 @@ function Walk() {
             <h2 id="walk-title" className="display">{t('walk.title')}</h2>
             <p className="lede">{t('walk.lede')}</p>
           </div>
-          {combos.map((c, i) => (
-            <Link key={c.id} to={t.path(`/product/${WALK_PRODUCT}?combo=${c.id}`)} className={`piece reveal piece--${['tall', 'low', 'high'][i % 3]}`} style={{ '--r': `${[-3, 2, -1.5, 3][i % 4]}deg` }}>
-              <div className={`piece__frame field--${fieldFor(c.base, fields[i % fields.length])}`}>
-                <ProductPreview config={initialConfig(product, combos, c.id)} className="piece__img" title={t.pick(c.name)} />
-                <span className="piece__no">{String(i + 1).padStart(2, '0')}</span>
-              </div>
-              <div className="placard"><b>{t.pick(c.name)}</b><span>{t('walk.open')} →</span></div>
-            </Link>
-          ))}
+          {pieces.map((cfg, i) => {
+            const { title, sub } = label(cfg);
+            const q = new URLSearchParams(configToQuery(cfg)).toString();
+            return (
+              <Link key={i} to={t.path(`/product/${WALK_SLUGS[cfg.kind]}?${q}`)} className={`piece reveal piece--${['tall', 'low', 'high'][i % 3]}`} style={{ '--r': `${[-3, 2, -1.5, 3][i % 4]}deg` }}>
+                <div className={`piece__frame field--${fieldFor(cfg.colors.base, fields[i % fields.length])}`}>
+                  <ProductPreview config={cfg} className="piece__img" title={`${title}, ${sub}`} />
+                  <span className="piece__no">{String(i + 1).padStart(2, '0')}</span>
+                </div>
+                <div className="placard"><b>{title}</b><span>{sub} →</span></div>
+              </Link>
+            );
+          })}
           <div className="walk__end">
             <p>{t('walk.end')}</p>
             <Link className="btn btn--ink magnet" to={t.path(`/product/${WALK_PRODUCT}`)}>{t('walk.endCta')} <span aria-hidden="true">→</span></Link>
           </div>
         </div>
-        <div className="walk__meta" aria-hidden="true"><span>{String(n).padStart(2, '0')} / {String(combos.length).padStart(2, '0')}</span><div className="walk__bar"><i ref={barRef} /></div><span>{t('walk.eyebrow')}</span></div>
+        <div className="walk__meta" aria-hidden="true"><span>{String(n).padStart(2, '0')} / {String(pieces.length).padStart(2, '0')}</span><div className="walk__bar"><i ref={barRef} /></div><span>{t('walk.eyebrow')}</span></div>
       </div>
     </section>
   );
@@ -322,9 +360,24 @@ function Manifesto() {
   );
 }
 
+/* Eight cards mixing the lines: covers, outline frames and objects, in a fixed rhythm.
+   If a line runs short, the next product from any line fills the slot. */
+const FEATURED_RHYTHM = ['cover', 'outline', 'cover', 'decor', 'cover', 'outline', 'cover', 'decor'];
+const featuredMix = products => {
+  const queues = { cover: [], outline: [], decor: [] };
+  products.forEach(p => (queues[p.category] || queues.decor).push(p));
+  const out = [];
+  FEATURED_RHYTHM.forEach(cat => {
+    const p = queues[cat].shift() || Object.values(queues).find(q => q.length)?.shift();
+    if (p) out.push(p);
+  });
+  return out;
+};
+
 function Featured() {
   const t = useT();
-  const { products } = useCatalog();
+  const { products: all } = useCatalog();
+  const products = featuredMix(all);
   return (
     <section className="featured sec-pad" id="featured">
       <div className="wrap">
@@ -332,7 +385,7 @@ function Featured() {
         <div className="sec-head sec-head--center">
           <h2 className="h2 reveal">{t('feat.title')}</h2>
         </div>
-        <div className="grid">{products.slice(0, 8).map((p, i) => <ProductCard key={p.slug} product={p} index={i} />)}</div>
+        <div className="grid">{products.map((p, i) => <ProductCard key={p.slug} product={p} index={i} />)}</div>
         <div className="center"><Link className="btn btn--line magnet" to={t.path('/catalog')}>{t('feat.all')} <span aria-hidden="true">→</span></Link></div>
       </div>
     </section>
@@ -341,7 +394,8 @@ function Featured() {
 
 function Colors() {
   const t = useT();
-  const { colors } = useCatalog();
+  const { colors: all } = useCatalog();
+  const colors = all.filter(isAvailable), soon = all.filter(c => !isAvailable(c));
   const nc = colors.length, pat = PATTERNS.length - 1;
   // one section: shape × insert × (plain: base + insert color | patterned: pattern × base × pattern color × insert color)
   const versions = COVER_SHAPES.length * SECTION_TYPES.length * (nc * nc + pat * nc * nc * nc);
@@ -358,13 +412,25 @@ function Colors() {
             {stats.map(([v, k]) => <li key={k}><b><Count to={v} lang={t.lang} /></b><span>{t(`stats.${k}`)}</span></li>)}
           </ul>
         </div>
-        <ul className="swatches">
-          {colors.map((c, i) => (
-            <li key={c.id} className="swatch reveal" style={{ '--c': c.hex, '--d': `${i * 40}ms`, '--r': `${(i % 3 - 1) * 6}deg` }}>
-              <span className="swatch__chip" /><span>{t.pick(c.name)}</span>
-            </li>
-          ))}
-        </ul>
+        <div className="colors__chart">
+          <ul className="swatches">
+            {colors.map((c, i) => (
+              <li key={c.id} className="swatch reveal" style={{ '--c': c.hex, '--d': `${i * 40}ms`, '--r': `${(i % 3 - 1) * 6}deg` }}>
+                <span className="swatch__chip" /><span>{t.pick(c.name)}</span>
+              </li>
+            ))}
+          </ul>
+          {soon.length > 0 && <>
+            <p className="swatches__soon reveal">{t('p.soon')}</p>
+            <ul className="swatches swatches--soon">
+              {soon.map(c => (
+                <li key={c.id} className="swatch swatch--soon reveal" style={{ '--c': c.hex }}>
+                  <span className="swatch__chip" /><span>{t.pick(c.name)}</span>
+                </li>
+              ))}
+            </ul>
+          </>}
+        </div>
       </div>
     </section>
   );

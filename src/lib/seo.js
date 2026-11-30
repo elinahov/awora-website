@@ -53,7 +53,7 @@ export function seoFor({ path, catalog }) {
     const faq = [1, 2, 3, 4, 5, 6].map(i => ({ '@type': 'Question', name: t(lang, `faq.q${i}`), acceptedAnswer: { '@type': 'Answer', text: t(lang, `faq.a${i}`) } }));
     return { ...base,
       title: t(lang, 'seo.home.title'),
-      description: t(lang, 'seo.home.desc', { shapes: COVER_SHAPES.length, patterns: PATTERNS.length, colors: (catalog.colors || COLORS).length, price: from }),
+      description: t(lang, 'seo.home.desc', { shapes: COVER_SHAPES.length, patterns: PATTERNS.length, colors: (catalog.colors || COLORS).filter(c => c.available !== false).length, price: from }),
       jsonLd: [organization(),
         { '@type': 'WebSite', '@id': `${SITE_URL}/#site`, name: 'Awora', url: SITE_URL, inLanguage: LANGS, publisher: { '@id': `${SITE_URL}/#org` } },
         { '@type': 'FAQPage', inLanguage: lang, mainEntity: faq }] };

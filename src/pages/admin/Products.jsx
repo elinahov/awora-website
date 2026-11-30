@@ -44,11 +44,11 @@ export default function Products() {
             <tbody>
               {list.map((p, i) => (
                 <tr key={p.slug} className={p.published ? '' : 'is-off'}>
-                  <td><div className="tbl__thumb"><ProductPreview config={initialConfig(p, catalog.combos)} /></div></td>
+                  <td><div className="tbl__thumb"><ProductPreview config={initialConfig(p, catalog.allCombos)} /></div></td>
                   <td><Link to={p.slug}><b>{p.name.en}</b></Link><br /><span className="small">{p.name.hy} · {p.slug}</span></td>
                   <td>{p.kind}</td>
                   <td>{collName(p.collection)}</td>
-                  <td>{formatAMD(fromPrice(p, catalog.combos, catalog.pricing), 'en')}</td>
+                  <td>{formatAMD(fromPrice(p, catalog.allCombos, catalog.pricing), 'en')}</td>
                   <td><label className="toggle"><input type="checkbox" checked={p.published} onChange={() => togglePublished(p)} /><span>{p.published ? 'Published' : 'Hidden'}</span></label></td>
                   <td className="nowrap">
                     <button className="icon-btn" disabled={i === 0} onClick={() => move(i, -1)} aria-label="Move up">↑</button>

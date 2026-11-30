@@ -1,5 +1,5 @@
 -- Awora catalog schema (MVP: public read-only catalog, no orders or auth yet).
--- Run in the Supabase SQL editor, then run seed.sql (generate it with `npm run seed:sql`).
+-- Run in the Supabase SQL editor, txxhen run seed.sql (generate it with `npm run seed:sql`).
 
 create table if not exists public.colors (
   id text primary key,
@@ -141,3 +141,6 @@ alter table public.products drop constraint if exists products_category_check;
 alter table public.products add constraint products_category_check check (category in ('cover', 'outline', 'decor'));
 alter table public.products drop constraint if exists products_kind_check;
 alter table public.products add constraint products_kind_check check (kind in ('cover', 'outline', 'tray', 'frame', 'mirror'));
+
+-- Migration (safe to re-run): colors can be marked "available soon" (shown greyed out, can't be ordered).
+alter table public.colors add column if not exists available boolean not null default true;

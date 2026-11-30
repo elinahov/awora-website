@@ -22,7 +22,7 @@ export default function ProductEdit() {
   const isNew = slug === 'new';
   const navigate = useNavigate();
   const catalog = useCatalog();
-  const { combos, collections, pricing } = catalog;
+  const { allCombos: combos, collections, pricing } = catalog;
   const [p, setP] = useState(isNew ? blank(combos[0]?.id) : null);
   const [msg, setMsg] = useState({});
   const [busy, setBusy] = useState(false);

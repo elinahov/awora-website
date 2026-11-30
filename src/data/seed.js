@@ -4,6 +4,7 @@
 
 // Printable colors = the filaments in stock (Bambu Lab). Hex values are approximations from photos;
 // swap in the filament's official hex when you have it. `filament` is for the shop only.
+// `available: false` = not in stock yet: shown greyed out under "Available soon" and can't be picked or ordered.
 export const COLORS = [
   { id: 'white', hex: '#F6F4EF', name: { en: 'White', hy: 'Սպիտակ' }, filament: 'PLA Lite Matte White' },
   { id: 'sand', hex: '#E8C5A5', name: { en: 'Sand', hy: 'Բեժ' }, filament: 'PLA Lite Matte Skin tone' },
@@ -11,7 +12,7 @@ export const COLORS = [
   { id: 'sunflower', hex: '#F2A51C', name: { en: 'Sunflower', hy: 'Դեղին' }, filament: 'PLA Lite Matte Sunflower' },
   { id: 'orange', hex: '#EE6A24', name: { en: 'Orange', hy: 'Նարնջագույն' }, filament: 'PLA Lite Matte Orange' },
   { id: 'red', hex: '#E0403A', name: { en: 'Red', hy: 'Կարմիր' }, filament: 'PLA Lite Matte Red' },
-  { id: 'burgundy', hex: '#8B2335', name: { en: 'Burgundy', hy: 'Բորդո' }, filament: 'PLA-CF Burgundy Red 14200' },
+  { id: 'burgundy', hex: '#8B2335', name: { en: 'Burgundy', hy: 'Բորդո' }, filament: 'PLA-CF Burgundy Red 14200', available: false },
   { id: 'green', hex: '#3FAE4E', name: { en: 'Green', hy: 'Կանաչ' }, filament: 'PLA Lite Matte Green' },
   { id: 'misty', hex: '#7590AC', name: { en: 'Misty blue', hy: 'Մշուշոտ կապույտ' }, filament: 'PETG Basic Misty Blue 30108' },
   { id: 'blue', hex: '#3E86D4', name: { en: 'Blue', hy: 'Կապույտ' }, filament: 'PLA Lite Matte Blue' },

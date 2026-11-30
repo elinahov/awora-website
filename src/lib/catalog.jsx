@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import { supabase } from './supabase.js';
 import { mergePricing } from './config.js';
 import * as seed from '../data/seed.js';
@@ -8,7 +8,18 @@ const fallback = {
   pricing: mergePricing(null), source: 'seed'
 };
 
-const CatalogCtx = createContext({ ...fallback, reload: () => {} });
+// Colors with `available: false` are not in stock yet: shown greyed out, never picked or ordered.
+export const isAvailable = c => c?.available !== false;
+
+/* What the shop shows: `colors` keeps every color (pickers grey out the unavailable ones),
+   `combos` only lists combos whose three colors are all in stock; `allCombos` is for the admin. */
+function shopView(data) {
+  const ok = new Set(data.colors.filter(isAvailable).map(c => c.id));
+  const combos = data.combos.filter(c => ok.has(c.base) && ok.has(c.pattern) && ok.has(c.accent));
+  return { ...data, allCombos: data.combos, combos: combos.length ? combos : data.combos };
+}
+
+const CatalogCtx = createContext({ ...shopView(fallback), reload: () => {} });
 
 // Reads catalog tables from Supabase when configured; otherwise (or on error) uses the bundled seed.
 // `initial` lets the build-time prerender pass catalog data it fetched (see scripts/prerender.mjs).
@@ -36,7 +47,8 @@ export function CatalogProvider({ children, initial }) {
     }
   }, []);
   useEffect(() => { load(); }, [load]);
-  return <CatalogCtx.Provider value={{ ...data, reload: load }}>{children}</CatalogCtx.Provider>;
+  const value = useMemo(() => ({ ...shopView(data), reload: load }), [data, load]);
+  return <CatalogCtx.Provider value={value}>{children}</CatalogCtx.Provider>;
 }
 
 export const useCatalog = () => useContext(CatalogCtx);

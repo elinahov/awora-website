@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useT } from '../i18n.jsx';
-import { useCatalog } from '../lib/catalog.jsx';
+import { isAvailable, useCatalog } from '../lib/catalog.jsx';
 import { useCart } from '../cart.jsx';
 import { configCode, configFromQuery, configToQuery, formatAMD, initialConfig, isPlate, keysIn, normLevers, priceOf, sectionTypesFor, shapesFor } from '../lib/config.js';
 import { DECOR_SIZES, LEVER_SHAPES, PATTERNS } from '../data/seed.js';
@@ -36,7 +36,7 @@ export default function Product() {
   const start = useMemo(() => {
     if (!product) return null;
     const c = initialConfig(product, combos, params.get('combo'));
-    return configFromQuery(params, c, colors);
+    return configFromQuery(params, c, colors.filter(isAvailable));
   }, [product, combos, colors]); // eslint-disable-line react-hooks/exhaustive-deps
   const [cfg, setCfg] = useState(start);
   const [tab, setTab] = useState('shape');

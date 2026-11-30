@@ -29,10 +29,10 @@ export default {
   "routes.build.d": "Pick a shape, a pattern and three colors. Watch it change as you go.",
   "routes.go": "Open",
 
-  "walk.eyebrow": "One cover, many moods",
-  "walk.title": "Pick a color. Make it yours.",
-  "walk.lede": "The same double switch cover in eight color pairs. Choose one as a starting point, then change anything.",
-  "walk.open": "Start from this pair",
+  "walk.eyebrow": "Shapes, patterns, colors",
+  "walk.title": "Pick a design. Make it yours.",
+  "walk.lede": "Covers and outline frames, mixed and matched. Open one as a starting point, then change anything.",
+  "walk.outline": "outline frame",
   "walk.end": "Your combination is next.",
   "walk.endCta": "Open the configurator",
 
@@ -41,8 +41,8 @@ export default {
   "feat.all": "See the whole catalog",
 
   "colors.eyebrow": "The palette",
-  "colors.title": "Twelve colors. Endless pairs.",
-  "colors.lede": "Burgundy is our signature. Everything else is there to be paired: one main color, one pattern, one accent.",
+  "colors.title": "Our colors. Endless pairs.",
+  "colors.lede": "Pick one main color, one pattern color and one accent. More shades are on the way.",
   "colors.note": "Printed shades shift a little with daylight and filament batch.",
 
   "how.eyebrow": "How it works",
@@ -121,6 +121,7 @@ export default {
   "p.pattern": "Pattern",
   "p.base": "Base color",
   "p.patColor": "Pattern color",
+  "p.soon": "Available soon",
   "p.accent.cover": "Keys & sockets",
   "p.accent.tray": "Inside",
   "p.accent.frame": "Photo mount",
@@ -172,11 +173,11 @@ export default {
   "guide.del.d": "Delivery options and prices will be listed here when ordering opens.",
 
   "bar.1": "Ordering is open. No payment at checkout",
-  "bar.2": "12 colors · 6 shapes · 13 patterns",
+  "bar.2": "11 colors · 6 shapes · 13 patterns",
   "bar.3": "Every cover is made to your measurements",
 
   "stick.drag": "drag me",
-  "stick.colors": "12 colors",
+  "stick.colors": "11 colors",
   "stick.measure": "made to measure",
   "stick.sections": "1–4 sections",
 
