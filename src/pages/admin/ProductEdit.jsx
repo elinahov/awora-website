@@ -2,8 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase.js';
 import { useCatalog } from '../../lib/catalog.jsx';
-import { formatAMD, initialConfig, isPlate, priceOf, sectionTypesFor, shapesFor } from '../../lib/config.js';
-import { DECOR_SIZES, PATTERNS } from '../../data/seed.js';
+import { formatAMD, initialConfig, isPlate, patternsFor, priceOf, sectionTypesFor, shapesFor } from '../../lib/config.js';
+import { DECOR_SIZES } from '../../data/seed.js';
 import ProductPreview from '../../components/ProductPreview.jsx';
 import { Opts } from '../../components/Options.jsx';
 import { Input, Msg, Select } from '../../components/Form.jsx';
@@ -121,7 +121,7 @@ export default function ProductEdit() {
               <Opts value={d.size} onChange={v => setD({ size: v })} options={DECOR_SIZES[p.kind].map(s => ({ id: s.id, label: `${s.id.toUpperCase()} · ${s.dims}` }))} /></div>
           </>}
           <div className="field"><span className="field__label">Pattern</span>
-            <Opts value={d.pattern} onChange={v => setD({ pattern: v })} options={PATTERNS.map(s => ({ id: s.id, label: s.name.en }))} /></div>
+            <Opts value={d.pattern} onChange={v => setD({ pattern: v })} options={patternsFor(p.kind).map(s => ({ id: s.id, label: s.name.en }))} /></div>
 
           <label className="toggle pedit__pub"><input type="checkbox" checked={p.published} onChange={e => set({ published: e.target.checked })} /><span>Published (visible in the shop)</span></label>
           <Msg kind="error">{msg.err}</Msg><Msg>{msg.ok}</Msg>

@@ -343,7 +343,8 @@ export default function ProductPreview({ config, className, title, realistic = f
 /* Outline frame: only the sides of a cover. The cover outline grows by a border B all round,
    the middle is open, and the existing wall plate (neutral, with its own switch or socket)
    shows through. The outer edge is layered like a stacked print: base, a thin accent line,
-   then the base face on top, drawn as wide strokes under the face. */
+   then the base face on top, drawn as wide strokes under the face. The accent line shows only
+   with the "edge" pattern; otherwise the rim is all base color. */
 const WALL = '#F3F0EA';
 const rrPath = (x, y, w, h, r) => `M${f(x + r)} ${f(y)}h${f(w - 2 * r)}a${r} ${r} 0 0 1 ${r} ${r}v${f(h - 2 * r)}a${r} ${r} 0 0 1 ${-r} ${r}h${f(2 * r - w)}a${r} ${r} 0 0 1 ${-r} ${-r}v${f(2 * r - h)}a${r} ${r} 0 0 1 ${r} ${-r}Z`;
 
@@ -365,7 +366,7 @@ function Outline({ config, className, title, realistic, uid, base, pat, acc }) {
   // the layered rim, in the grown frame's coordinates
   const rim = <g transform={`translate(${-B} ${-B})`}>
     <path d={outer} fill="none" stroke={base} strokeWidth={2 * (line + under)} {...edge} />
-    <path d={outer} fill="none" stroke={acc} strokeWidth={2 * line} {...edge} />
+    {config.pattern === 'edge' && <path d={outer} fill="none" stroke={acc} strokeWidth={2 * line} {...edge} />}
     <path d={outer + hole} fillRule="evenodd" fill={base} />
     <g clipPath={`url(#o${uid})`}>
       <PatternFill id={`p${uid}`} kind={config.pattern} w={l + 2 * B} h={s + 2 * B} color={pat} base={base} />

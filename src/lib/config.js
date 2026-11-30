@@ -1,10 +1,13 @@
-import { COVER_SHAPES, PATTERNS, DECOR_SHAPES, DECOR_SIZES, COVER_PRICING, LEVER_SHAPES, SECTION_TYPES, OUTLINE_SHAPES, OUTLINE_SECTION_TYPES, OUTLINE_PRICING } from '../data/seed.js';
+import { COVER_SHAPES, PATTERNS, DECOR_SHAPES, DECOR_SIZES, COVER_PRICING, LEVER_SHAPES, SECTION_TYPES, OUTLINE_SHAPES, OUTLINE_SECTION_TYPES, OUTLINE_PRICING, OUTLINE_PATTERNS } from '../data/seed.js';
 
 /* Plate kinds are built from sections around switches/sockets: 'cover' (the full face) and
    'outline' (only the sides). They share the configuration shape but each has its own option lists. */
 export const isPlate = kind => kind === 'cover' || kind === 'outline';
 export const shapesFor = kind => kind === 'outline' ? OUTLINE_SHAPES : kind === 'cover' ? COVER_SHAPES : DECOR_SHAPES[kind] || [];
 export const sectionTypesFor = kind => kind === 'outline' ? OUTLINE_SECTION_TYPES : SECTION_TYPES;
+export const patternsFor = kind => kind === 'outline' ? OUTLINE_PATTERNS : PATTERNS;
+// Every pattern id across product kinds (one shared surcharge table).
+export const ALL_PATTERNS = [...PATTERNS, ...OUTLINE_PATTERNS.filter(o => !PATTERNS.some(p => p.id === o.id))];
 
 const KEY_SLOTS = ['k1', 'k2', 'k3'];
 // Number of switch keys (levers) in a section type: k1 → 1, k2 → 2, k3 → 3, socket/blank → 0.
@@ -49,7 +52,7 @@ export function configFromQuery(params, base, colorIds) {
   const get = k => params.get(k);
   const one = (v, list) => list.some(o => (o.id ?? o) === v) ? v : undefined;
   const cfg = { ...base, colors: { ...base.colors } };
-  const pattern = one(get('pattern'), PATTERNS); if (pattern) cfg.pattern = pattern;
+  const pattern = one(get('pattern'), patternsFor(cfg.kind)); if (pattern) cfg.pattern = pattern;
   [['base', 'base'], ['pcolor', 'pattern'], ['accent', 'accent']].forEach(([k, c]) => { const v = one(get(k), colorIds); if (v) cfg.colors[c] = v; });
   if (isPlate(cfg.kind)) {
     const shape = one(get('shape'), shapesFor(cfg.kind)); if (shape) cfg.shape = shape;
@@ -76,7 +79,7 @@ export function pricingFromSeed() {
     coverExtra: COVER_PRICING.extraSection,
     lever: COVER_PRICING.lever,
     shapes: map(COVER_SHAPES),
-    patterns: map(PATTERNS),
+    patterns: map(ALL_PATTERNS),
     sizes: Object.fromEntries(Object.entries(DECOR_SIZES).map(([k, list]) => [k, map(list)])),
     outline: { first: OUTLINE_PRICING.firstSection, extra: OUTLINE_PRICING.extraSection, shapes: map(OUTLINE_SHAPES) }
   };

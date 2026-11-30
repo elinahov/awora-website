@@ -3,8 +3,8 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useT } from '../i18n.jsx';
 import { isAvailable, useCatalog } from '../lib/catalog.jsx';
 import { useCart } from '../cart.jsx';
-import { configCode, configFromQuery, configToQuery, formatAMD, initialConfig, isPlate, keysIn, normLevers, priceOf, sectionTypesFor, shapesFor } from '../lib/config.js';
-import { DECOR_SIZES, LEVER_SHAPES, PATTERNS } from '../data/seed.js';
+import { configCode, configFromQuery, configToQuery, formatAMD, initialConfig, isPlate, keysIn, normLevers, patternsFor, priceOf, sectionTypesFor, shapesFor } from '../lib/config.js';
+import { DECOR_SIZES, LEVER_SHAPES } from '../data/seed.js';
 import ProductPreview, { LeverIcon } from '../components/ProductPreview.jsx';
 import { Opts, Swatches } from '../components/Options.jsx';
 import Palette from '../components/Palette.jsx';
@@ -148,13 +148,13 @@ export default function Product() {
               {tab === 'pattern' && <div className="tabpanel">
                 <div className="field"><Head icon="pattern">{t('p.pattern')}</Head>
                   <Opts className="opts--tiles opts--grid4" label={t('p.pattern')} value={cfg.pattern} onChange={p => { log('pattern', p); set({ pattern: p }); }}
-                    options={PATTERNS.map(p => ({ id: p.id, label: t.pick(p.name), icon: <ProductPreview className="opt__icon" config={{ ...cfg, ...(cover ? { sections: 1, slots: ['blank'], shape: 'square' } : {}), pattern: p.id }} /> }))} /></div>
+                    options={patternsFor(cfg.kind).map(p => ({ id: p.id, label: t.pick(p.name), icon: <ProductPreview className="opt__icon" config={{ ...cfg, ...(cover ? { sections: 1, slots: ['blank'], shape: 'square' } : {}), pattern: p.id }} /> }))} /></div>
               </div>}
 
               {tab === 'colors' && <div className="tabpanel">
                 <Swatches label={t('p.base')} value={cfg.colors.base} onChange={v => { log('color_base', v); setColor('base', v); }} />
-                {cfg.pattern !== 'plain' && <Swatches label={t('p.patColor')} value={cfg.colors.pattern} onChange={v => { log('color_pattern', v); setColor('pattern', v); }} />}
-                <Swatches label={t(`p.accent.${cfg.kind}`)} value={cfg.colors.accent} onChange={v => { log('color_accent', v); setColor('accent', v); }} />
+                {cfg.pattern !== 'plain' && cfg.pattern !== 'edge' && <Swatches label={t('p.patColor')} value={cfg.colors.pattern} onChange={v => { log('color_pattern', v); setColor('pattern', v); }} />}
+                {(cfg.kind !== 'outline' || cfg.pattern === 'edge') && <Swatches label={t(`p.accent.${cfg.kind}`)} value={cfg.colors.accent} onChange={v => { log('color_accent', v); setColor('accent', v); }} />}
               </div>}
 
               {tab === 'levers' && cover && <div className="tabpanel">

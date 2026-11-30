@@ -107,6 +107,12 @@ export const COVER_PRICING = { firstSection: 4900, extraSection: 2900, lever: 50
 export const OUTLINE_SHAPES = COVER_SHAPES.map(s => ({ ...s, name: { ...s.name } }));
 export const OUTLINE_SECTION_TYPES = SECTION_TYPES.map(s => ({ ...s, name: { ...s.name } }));
 export const OUTLINE_PRICING = { firstSection: 3900, extraSection: 2400 };
+// Outline frames get every pattern plus "Edge line": a thin accent-colored line under the rim (base / accent / base).
+// Only this pattern draws that line; with any other pattern the rim is plain base color.
+export const OUTLINE_PATTERNS = [
+  ...PATTERNS.map(s => ({ ...s, name: { ...s.name } })),
+  { id: 'edge', name: { en: 'Edge line', hy: 'Եզրագիծ' }, price: 0 }
+];
 
 // Toppers for toggle-switch levers, chosen per key. 'none' = the plain lever. Priced per topper (COVER_PRICING.lever).
 export const LEVER_SHAPES = [
@@ -170,15 +176,15 @@ export const PRODUCTS = [
   outline('wavy-outline',
     { en: 'Wavy outline frame', hy: 'Ալիքավոր եզրաշրջանակ' },
     { en: 'Just the edge: a wavy, two-tone frame around the switch you already have.', hy: 'Միայն եզրը՝ ալիքավոր, երկգույն շրջանակ քո առկա անջատիչի շուրջ։' },
-    { sections: 1, slots: ['k1'], shape: 'wavy', orientation: 'h', pattern: 'plain', combo: 'sunny' }),
+    { sections: 1, slots: ['k1'], shape: 'wavy', orientation: 'h', pattern: 'edge', combo: 'sunny' }),
   outline('cloud-outline',
     { en: 'Cloud outline frame', hy: '«Ամպ» եզրաշրջանակ' },
     { en: 'A soft cloud edge with a line of color peeking out underneath.', hy: 'Փափուկ ամպաձև եզր՝ տակից երևացող գունավոր գծով։' },
-    { sections: 1, slots: ['socket'], shape: 'cloud', orientation: 'h', pattern: 'plain', combo: 'poppy' }),
+    { sections: 1, slots: ['socket'], shape: 'cloud', orientation: 'h', pattern: 'edge', combo: 'poppy' }),
   outline('wavy-outline-duo',
     { en: 'Wavy double outline', hy: 'Ալիքավոր կրկնակի եզրաշրջանակ' },
     { en: 'One wavy edge around a switch and a socket side by side.', hy: 'Մեկ ալիքավոր եզր կողք կողքի անջատիչի և վարդակի շուրջ։' },
-    { sections: 2, slots: ['k1', 'socket'], shape: 'wavy', orientation: 'h', pattern: 'plain', combo: 'night' }),
+    { sections: 2, slots: ['k1', 'socket'], shape: 'wavy', orientation: 'h', pattern: 'edge', combo: 'night' }),
   decor('bean-tray', 'tray',
     { en: 'Bean tray', hy: '«Լոբի» սկուտեղ' },
     { en: 'A soft tray that catches keys, rings and the small things by the door.', hy: 'Փափուկ սկուտեղ բանալիների, մատանիների և դռան մոտի մանրուքների համար։' },

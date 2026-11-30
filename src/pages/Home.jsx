@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useT } from '../i18n.jsx';
 import { isAvailable, useCatalog } from '../lib/catalog.jsx';
-import { configToQuery, fieldFor, initialConfig, normLevers, shapesFor } from '../lib/config.js';
+import { configToQuery, fieldFor, initialConfig, normLevers, patternsFor, shapesFor } from '../lib/config.js';
 import { COVER_SHAPES, PATTERNS, SECTION_TYPES } from '../data/seed.js';
 import { formatAMD } from '../lib/config.js';
 import { clamp, isMobile, lerp, reducedMotion, useReveal } from '../lib/motion.js';
@@ -232,19 +232,19 @@ function Studio() {
    [kind, shape, slots, pattern, base, pattern color, accent, lever toppers?] */
 const WALK_DESIGNS = [
   ['cover', 'cloud', ['socket', 'k1'], 'confetti', 'misty', 'yellow', 'yellow'],
-  ['outline', 'wavy', ['k1'], 'plain', 'orange', 'orange', 'red'],
+  ['outline', 'wavy', ['k1'], 'edge', 'orange', 'orange', 'red'],
   ['cover', 'flower', ['socket'], 'plain', 'burgundy', 'sand', 'burgundy'],
   ['cover', 'cloud', ['socket', 'k1'], 'stripes', 'misty', 'white', 'yellow'],
   ['cover', 'cloud', ['k1'], 'grid', 'navy', 'yellow', 'yellow'],
-  ['outline', 'cloud', ['k1', 'socket'], 'plain', 'blue', 'blue', 'yellow'],
+  ['outline', 'cloud', ['k1', 'socket'], 'edge', 'blue', 'blue', 'yellow'],
   ['cover', 'wavy', ['k1'], 'stripes', 'navy', 'burgundy', 'burgundy'],
   ['cover', 'cloud', ['k1', 'k1'], 'blobs', 'burgundy', 'white', 'white'],
   ['cover', 'clover', ['k1'], 'cherries', 'yellow', 'red', 'red', [['clover']]],
-  ['outline', 'flower', ['socket'], 'plain', 'red', 'red', 'white'],
+  ['outline', 'flower', ['socket'], 'edge', 'red', 'red', 'white'],
   ['cover', 'square', ['k1'], 'tiles', 'black', 'yellow', 'yellow'],
   ['cover', 'cloud', ['k1', 'socket'], 'flowers', 'blue', 'white', 'white'],
   ['cover', 'circle', ['k1'], 'checks', 'sand', 'misty', 'sand'],
-  ['outline', 'wavy', ['k1', 'k1'], 'plain', 'navy', 'navy', 'sunflower'],
+  ['outline', 'wavy', ['k1', 'k1'], 'edge', 'navy', 'navy', 'sunflower'],
   ['cover', 'wavy', ['k1'], 'dots', 'white', 'burgundy', 'burgundy']
 ];
 const WALK_SLUGS = { cover: 'cloud-switch', outline: 'wavy-outline' };
@@ -261,7 +261,7 @@ function Walk() {
   const nameOf = (list, id) => t.pick(list.find(o => o.id === id)?.name || { en: id, hy: id });
   // placard: the pattern (or the color, when plain) and the shape, plus "outline" for frames
   const label = cfg => ({
-    title: cfg.pattern === 'plain' ? nameOf(colors, cfg.colors.base) : nameOf(PATTERNS, cfg.pattern),
+    title: cfg.pattern === 'plain' ? nameOf(colors, cfg.colors.base) : nameOf(patternsFor(cfg.kind), cfg.pattern),
     sub: `${nameOf(shapesFor(cfg.kind), cfg.shape)}${cfg.kind === 'outline' ? ` · ${t('walk.outline')}` : ''}`
   });
   const secRef = useRef(null), trackRef = useRef(null), barRef = useRef(null);

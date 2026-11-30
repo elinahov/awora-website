@@ -1,5 +1,4 @@
-import { initialConfig, isPlate, sectionTypesFor, shapesFor } from './config.js';
-import { PATTERNS } from '../data/seed.js';
+import { initialConfig, isPlate, patternsFor, sectionTypesFor, shapesFor } from './config.js';
 
 /* A product's name and blurb describe its starting design ("Clover double cover … daisies").
    Once the customer changes the shape, sections, inserts or pattern, they no longer fit, so the
@@ -32,5 +31,5 @@ export function designLede(cfg, t) {
   const types = sectionTypesFor(cfg.kind);
   const slots = cfg.slots.slice(0, cfg.sections).map(id => low(t.pick(types.find(s => s.id === id)?.name))).join(' + ');
   const sections = cfg.sections === 1 ? t('p.section1') : t('p.sectionN', { n: cfg.sections });
-  return t('p.design.lede', { sections, slots, pattern: t.pick(PATTERNS.find(p => p.id === cfg.pattern)?.name) });
+  return t('p.design.lede', { sections, slots, pattern: t.pick(patternsFor(cfg.kind).find(p => p.id === cfg.pattern)?.name) });
 }

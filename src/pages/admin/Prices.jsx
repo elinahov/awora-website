@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { supabase } from '../../lib/supabase.js';
 import { useCatalog } from '../../lib/catalog.jsx';
 import { COVER_SHAPES, DECOR_SIZES, OUTLINE_SHAPES, PATTERNS } from '../../data/seed.js';
-import { mergePricing } from '../../lib/config.js';
+import { ALL_PATTERNS, mergePricing } from '../../lib/config.js';
 import { Msg } from '../../components/Form.jsx';
 
 const Num = ({ label, value, onChange }) => (
@@ -49,7 +49,7 @@ export default function Prices() {
         <div className="card-box">
           <h3>Pattern surcharge</h3>
           <p className="small">Applies to covers, outline frames and objects.</p>
-          {PATTERNS.map(s => <Num key={s.id} label={s.name.en} value={p.patterns[s.id]} onChange={v => upd(x => { x.patterns[s.id] = v; return x; })} />)}
+          {ALL_PATTERNS.map(s => <Num key={s.id} label={PATTERNS.some(x => x.id === s.id) ? s.name.en : `${s.name.en} (outline frames)`} value={p.patterns[s.id]} onChange={v => upd(x => { x.patterns[s.id] = v; return x; })} />)}
         </div>
         <div className="card-box">
           <h3>Objects by size</h3>

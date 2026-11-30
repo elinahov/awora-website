@@ -1,8 +1,8 @@
 // POST /api/order — validates a checkout, recomputes prices on the server, saves the order
 // with the service role and emails the shop (ORDER_NOTIFY_EMAIL, default eleenehovak@gmail.com).
 import { clientIp, config, esc, sendEmail, serviceClient } from './_lib.js';
-import { configCode, formatAMD, isPlate, mergePricing, normLevers, priceOf, sectionTypesFor, shapesFor } from '../src/lib/config.js';
-import { DECOR_SIZES, PATTERNS } from '../src/data/seed.js';
+import { configCode, formatAMD, isPlate, mergePricing, normLevers, patternsFor, priceOf, sectionTypesFor, shapesFor } from '../src/lib/config.js';
+import { DECOR_SIZES } from '../src/data/seed.js';
 
 const MAX_ITEMS = 50, MAX_QTY = 20, RATE_WINDOW_MIN = 10, RATE_MAX = 5;
 const ids = list => list.map(o => o.id);
@@ -16,7 +16,7 @@ function cleanConfig(raw, product, colorIds) {
   const pick = (v, allowed, what) => { if (!allowed.includes(v)) throw new Bad(what === 'color' ? 'One of the colors in your cart is not in stock yet. Please pick another color.' : `Invalid ${what}`); return v; };
   const c = raw.colors || {};
   const colors = { base: pick(c.base, colorIds, 'color'), pattern: pick(c.pattern, colorIds, 'color'), accent: pick(c.accent, colorIds, 'color') };
-  const pattern = pick(raw.pattern, ids(PATTERNS), 'pattern');
+  const pattern = pick(raw.pattern, ids(patternsFor(product.kind)), 'pattern');
   if (isPlate(product.kind)) {
     const sections = pick(Number(raw.sections), [1, 2, 3, 4], 'sections');
     const slotIds = ids(sectionTypesFor(product.kind));
