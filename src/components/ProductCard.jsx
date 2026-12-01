@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
 import { useT } from '../i18n.jsx';
 import { useCatalog } from '../lib/catalog.jsx';
-import { fieldFor, formatAMD, fromPrice, initialConfig } from '../lib/config.js';
+import { fieldFor, fromPrice, initialConfig } from '../lib/config.js';
 import ProductPreview from './ProductPreview.jsx';
+import { Price } from './Preorder.jsx';
 import { ArrowDot } from './Decor.jsx';
 
 const FRAMES = ['mint', 'petal', 'periwinkle', 'butter', 'lilac', 'petal'];
@@ -22,7 +23,7 @@ export default function ProductCard({ product, index = 0 }) {
       </div>
       <div className="card__body">
         <h3>{t.pick(product.name)}</h3>
-        <p className="card__price">{t('card.from', { p: formatAMD(fromPrice(product, combos, pricing), t.lang) })}</p>
+        <p className="card__price">{t('card.from', { p: '' }).trim()} <Price value={fromPrice(product, combos, pricing)} /></p>
       </div>
     </Link>
   );

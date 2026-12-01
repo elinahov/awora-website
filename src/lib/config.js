@@ -1,11 +1,11 @@
-import { COVER_SHAPES, PATTERNS, DECOR_SHAPES, DECOR_SIZES, COVER_PRICING, LEVER_SHAPES, SECTION_TYPES, OUTLINE_SHAPES, OUTLINE_SECTION_TYPES, OUTLINE_PRICING, OUTLINE_PATTERNS } from '../data/seed.js';
+import { COVER_SHAPES, PATTERNS, DECOR_SHAPES, DECOR_SIZES, COVER_PRICING, LEVER_SHAPES, SECTION_TYPES, OUTLINE_SHAPES, OUTLINE_SECTION_TYPES, OUTLINE_PRICING, OUTLINE_PATTERNS, COVER_PATTERNS } from '../data/seed.js';
 
 /* Plate kinds are built from sections around switches/sockets: 'cover' (the full face) and
    'outline' (only the sides). They share the configuration shape but each has its own option lists. */
 export const isPlate = kind => kind === 'cover' || kind === 'outline';
 export const shapesFor = kind => kind === 'outline' ? OUTLINE_SHAPES : kind === 'cover' ? COVER_SHAPES : DECOR_SHAPES[kind] || [];
 export const sectionTypesFor = kind => kind === 'outline' ? OUTLINE_SECTION_TYPES : SECTION_TYPES;
-export const patternsFor = kind => kind === 'outline' ? OUTLINE_PATTERNS : PATTERNS;
+export const patternsFor = kind => kind === 'outline' ? OUTLINE_PATTERNS : kind === 'cover' ? COVER_PATTERNS : PATTERNS;
 // Every pattern id across product kinds (one shared surcharge table).
 export const ALL_PATTERNS = [...PATTERNS, ...OUTLINE_PATTERNS.filter(o => !PATTERNS.some(p => p.id === o.id))];
 
@@ -22,10 +22,12 @@ export const activeToppers = cfg => !isPlate(cfg.kind) ? [] :
   cfg.slots.slice(0, cfg.sections).flatMap((slot, i) => (cfg.levers?.[i] || []).slice(0, keysIn(slot))).filter(id => id && id !== 'none');
 
 // Build a full, editable configuration from a product's defaults (+ an optional combo override).
+// Colors: an explicit combo wins, then the product's own `defaults.colors` (set in admin), then its combo.
 export function initialConfig(product, combos, comboId) {
   const d = product.defaults;
   const combo = combos.find(c => c.id === (comboId || d.combo)) || combos[0];
-  const colors = { base: combo.base, pattern: combo.pattern, accent: combo.accent };
+  const own = !comboId && d.colors?.base && d.colors?.pattern && d.colors?.accent ? d.colors : null;
+  const colors = own ? { base: own.base, pattern: own.pattern, accent: own.accent } : { base: combo.base, pattern: combo.pattern, accent: combo.accent };
   if (isPlate(product.kind)) {
     const slots = Array.from({ length: 4 }, (_, i) => d.slots[i] || d.slots[d.slots.length - 1] || 'k1');
     return { kind: product.kind, sections: d.sections, slots, levers: normLevers(d.levers), shape: d.shape, orientation: d.orientation || 'h', pattern: d.pattern, colors };

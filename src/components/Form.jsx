@@ -10,11 +10,12 @@ export function Input({ label, hint, textarea, className = '', ...props }) {
   );
 }
 
-export function Select({ label, options, className = '', ...props }) {
+export function Select({ label, hint, options, className = '', ...props }) {
   return (
     <label className={`inp ${className}`}>
       <span className="inp__label">{label}</span>
       <select {...props}>{options.map(o => <option key={o.value} value={o.value}>{o.label}</option>)}</select>
+      {hint && <span className="inp__hint">{hint}</span>}
     </label>
   );
 }

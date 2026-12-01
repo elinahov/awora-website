@@ -49,7 +49,7 @@ export default function Prices() {
         <div className="card-box">
           <h3>Pattern surcharge</h3>
           <p className="small">Applies to covers, outline frames and objects.</p>
-          {ALL_PATTERNS.map(s => <Num key={s.id} label={PATTERNS.some(x => x.id === s.id) ? s.name.en : `${s.name.en} (outline frames)`} value={p.patterns[s.id]} onChange={v => upd(x => { x.patterns[s.id] = v; return x; })} />)}
+          {ALL_PATTERNS.map(s => <Num key={s.id} label={PATTERNS.some(x => x.id === s.id) ? s.name.en : `${s.name.en} (covers & outline frames)`} value={p.patterns[s.id]} onChange={v => upd(x => { x.patterns[s.id] = v; return x; })} />)}
         </div>
         <div className="card-box">
           <h3>Objects by size</h3>

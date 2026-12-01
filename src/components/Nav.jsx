@@ -4,6 +4,7 @@ import { useT } from '../i18n.jsx';
 import { useCart } from '../cart.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { Wordmark } from './Logo.jsx';
+import { PREORDER } from '../lib/preorder.js';
 
 export default function Nav() {
   const t = useT();
@@ -34,7 +35,7 @@ export default function Nav() {
     <header className={`nav${scrolled ? ' is-scrolled' : ''}${menu ? ' is-open' : ''}`}>
       <div className="announce" aria-label="Announcements">
         <div className="announce__track">
-          {[0, 1].map(k => <span key={k} aria-hidden={k > 0 || undefined}>{[1, 2, 3].map(i => <span key={i}>{t(`bar.${i}`)}</span>)}</span>)}
+          {[0, 1].map(k => <span key={k} aria-hidden={k > 0 || undefined}>{[1, 2, 3].map(i => <span key={i}>{t(i === 1 && PREORDER.on ? 'bar.pre' : `bar.${i}`)}</span>)}</span>)}
         </div>
       </div>
       <div className="nav__in">

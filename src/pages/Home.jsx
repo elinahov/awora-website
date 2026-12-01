@@ -12,6 +12,7 @@ import ProductCard from '../components/ProductCard.jsx';
 import Living, { HOME_FLIGHTS } from '../components/Living.jsx';
 import { AWMark } from '../components/Logo.jsx';
 import { ArcBadge, Count, HalfMoons, Ribbons, Sticker } from '../components/Decor.jsx';
+import { PreorderBanner } from '../components/Preorder.jsx';
 
 const HERO_SLUGS = ['clover-duo', 'cloud-switch', 'dotty-socket', 'flower-switch', 'wavy-trio', 'wave-switch']; // switch & socket covers only
 const WALK_PRODUCT = 'clover-duo';
@@ -134,6 +135,7 @@ function Hero() {
         <AWMark className="seal__aw" />
       </div>
       <div className="hero__copy" ref={copyRef}>
+        <PreorderBanner compact className="hero__preorder fade-in" />
         <span className="eyebrow hero__eyebrow fade-in">{t('hero.eyebrow')}</span>
         <Headline l1={t('hero.l1')} l2={t('hero.l2')} />
         <p className="hero__sub fade-in">{t('hero.sub')}</p>

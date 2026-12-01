@@ -10,6 +10,8 @@ import { Opts, Swatches } from '../components/Options.jsx';
 import Palette from '../components/Palette.jsx';
 import { track } from '../lib/analytics.js';
 import { designLede, designName, isCustomized } from '../lib/design.js';
+import { Price } from '../components/Preorder.jsx';
+import { PREORDER } from '../lib/preorder.js';
 
 // Line icons for the configurator headings (stroke = currentColor).
 const ICONS = {
@@ -154,7 +156,7 @@ export default function Product() {
               {tab === 'colors' && <div className="tabpanel">
                 <Swatches label={t('p.base')} value={cfg.colors.base} onChange={v => { log('color_base', v); setColor('base', v); }} />
                 {cfg.pattern !== 'plain' && cfg.pattern !== 'edge' && <Swatches label={t('p.patColor')} value={cfg.colors.pattern} onChange={v => { log('color_pattern', v); setColor('pattern', v); }} />}
-                {(cfg.kind !== 'outline' || cfg.pattern === 'edge') && <Swatches label={t(`p.accent.${cfg.kind}`)} value={cfg.colors.accent} onChange={v => { log('color_accent', v); setColor('accent', v); }} />}
+                {(cfg.kind !== 'outline' || cfg.pattern === 'edge') && <Swatches label={t(cfg.kind === 'cover' && cfg.pattern === 'edge' ? 'p.accent.coverEdge' : `p.accent.${cfg.kind}`)} value={cfg.colors.accent} onChange={v => { log('color_accent', v); setColor('accent', v); }} />}
               </div>}
 
               {tab === 'levers' && cover && <div className="tabpanel">
@@ -170,7 +172,7 @@ export default function Product() {
               </div>}
 
               <div className="panel__foot">
-                <div className="buy__price"><b>{formatAMD(price, t.lang)}</b><span>{t('p.perItem')}</span></div>
+                <div className="buy__price"><Price value={price} /><span>{t('p.perItem')}</span>{PREORDER.on && <span className="preorder__tag">{t('preorder.tag')}</span>}</div>
                 <button className="reset" onClick={() => { track('configurator_reset', { product: product.slug }); setCfg(initialConfig(product, combos)); }}><Icon name="reset" />{t('p.reset')}</button>
               </div>
             </div>

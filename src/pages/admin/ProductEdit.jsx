@@ -5,7 +5,7 @@ import { useCatalog } from '../../lib/catalog.jsx';
 import { formatAMD, initialConfig, isPlate, patternsFor, priceOf, sectionTypesFor, shapesFor } from '../../lib/config.js';
 import { DECOR_SIZES } from '../../data/seed.js';
 import ProductPreview from '../../components/ProductPreview.jsx';
-import { Opts } from '../../components/Options.jsx';
+import { Opts, Swatches } from '../../components/Options.jsx';
 import { Input, Msg, Select } from '../../components/Form.jsx';
 
 const KINDS = ['cover', 'outline', 'tray', 'frame', 'mirror'];
@@ -74,6 +74,10 @@ export default function ProductEdit() {
   };
 
   const comboOpts = combos.map(c => ({ value: c.id, label: c.name.en }));
+  // Picking a combo fills all three colors; each color can then be changed on its own (saved in defaults.colors).
+  const pickCombo = id => { const c = combos.find(x => x.id === id); setD({ combo: id, ...(c ? { colors: { base: c.base, pattern: c.pattern, accent: c.accent } } : {}) }); };
+  const setColor = (k, v) => setD({ colors: { ...cfg.colors, [k]: v } });
+  const ACCENT_LABEL = { cover: 'Keys & sockets', outline: 'Edge line', tray: 'Inside', frame: 'Photo mount', mirror: 'Mirror edge' };
 
   return (
     <form className="pedit" onSubmit={save}>
@@ -97,8 +101,14 @@ export default function ProductEdit() {
             <Input className="span2" label="Description (Armenian)" textarea rows={3} value={p.blurb.hy} onChange={e => setI18n('blurb', 'hy', e.target.value)} />
             <Select label="Collection" value={p.collection || ''} onChange={e => set({ collection: e.target.value })}
               options={[{ value: '', label: '— none —' }, ...collections.map(c => ({ value: c.id, label: c.name.en }))]} />
-            <Select label="Color combo" value={d.combo} onChange={e => setD({ combo: e.target.value })} options={comboOpts} />
+            <Select label="Color combo" value={d.combo} onChange={e => pickCombo(e.target.value)} options={comboOpts}
+              hint="Fills the three colors below; change any of them after." />
           </div>
+
+          <h3 className="pedit__sub">Colors</h3>
+          <Swatches label="Base" value={cfg.colors.base} onChange={v => setColor('base', v)} />
+          <Swatches label="Pattern" value={cfg.colors.pattern} onChange={v => setColor('pattern', v)} />
+          <Swatches label={ACCENT_LABEL[p.kind] || 'Accent'} value={cfg.colors.accent} onChange={v => setColor('accent', v)} />
 
           <h3 className="pedit__sub">Starting configuration</h3>
           {cover ? <>

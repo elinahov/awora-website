@@ -12,11 +12,19 @@ const fallback = {
 export const isAvailable = c => c?.available !== false;
 
 /* What the shop shows: `colors` keeps every color (pickers grey out the unavailable ones),
-   `combos` only lists combos whose three colors are all in stock; `allCombos` is for the admin. */
+   `combos` only lists combos whose three colors are all in stock; `allCombos` is for the admin.
+   A product's own starting colors (`defaults.colors`) are dropped while any of them is out of
+   stock, so it falls back to its combo. */
 function shopView(data) {
   const ok = new Set(data.colors.filter(isAvailable).map(c => c.id));
   const combos = data.combos.filter(c => ok.has(c.base) && ok.has(c.pattern) && ok.has(c.accent));
-  return { ...data, allCombos: data.combos, combos: combos.length ? combos : data.combos };
+  const products = data.products.map(p => {
+    const c = p.defaults?.colors;
+    if (!c || (ok.has(c.base) && ok.has(c.pattern) && ok.has(c.accent))) return p;
+    const { colors: _drop, ...defaults } = p.defaults;
+    return { ...p, defaults };
+  });
+  return { ...data, products, allCombos: data.combos, combos: combos.length ? combos : data.combos };
 }
 
 const CatalogCtx = createContext({ ...shopView(fallback), reload: () => {} });

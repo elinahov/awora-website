@@ -107,11 +107,14 @@ export const COVER_PRICING = { firstSection: 4900, extraSection: 2900, lever: 50
 export const OUTLINE_SHAPES = COVER_SHAPES.map(s => ({ ...s, name: { ...s.name } }));
 export const OUTLINE_SECTION_TYPES = SECTION_TYPES.map(s => ({ ...s, name: { ...s.name } }));
 export const OUTLINE_PRICING = { firstSection: 3900, extraSection: 2400 };
-// Outline frames get every pattern plus "Edge line": a thin accent-colored line under the rim (base / accent / base).
-// Only this pattern draws that line; with any other pattern the rim is plain base color.
+// Covers and outline frames get every pattern plus "Edge line": a thin accent-colored line under the rim
+// (base / accent / base). Only this pattern draws that line; with any other pattern the rim is plain base color.
+// Decor objects keep the plain PATTERNS list.
+const EDGE_PATTERN = { id: 'edge', name: { en: 'Edge line', hy: 'Եզրագիծ' }, price: 0 };
+export const COVER_PATTERNS = [...PATTERNS, EDGE_PATTERN];
 export const OUTLINE_PATTERNS = [
   ...PATTERNS.map(s => ({ ...s, name: { ...s.name } })),
-  { id: 'edge', name: { en: 'Edge line', hy: 'Եզրագիծ' }, price: 0 }
+  { ...EDGE_PATTERN, name: { ...EDGE_PATTERN.name } }
 ];
 
 // Toppers for toggle-switch levers, chosen per key. 'none' = the plain lever. Priced per topper (COVER_PRICING.lever).
@@ -160,7 +163,7 @@ export const PRODUCTS = [
   cover('flower-switch', 'everyday',
     { en: 'Flower double switch', hy: '«Ծաղիկ» կրկնակի անջատիչ' },
     { en: 'A round, petalled frame for a double switch.', hy: 'Կլոր, թերթավոր շրջանակ կրկնակի անջատիչի համար։' },
-    { sections: 1, slots: ['k2'], shape: 'flower', orientation: 'h', pattern: 'plain', combo: 'wine' }),
+    { sections: 1, slots: ['k2'], shape: 'flower', orientation: 'h', pattern: 'edge', combo: 'wine' }),
   cover('stripe-tower', 'everyday',
     { en: 'Stripe tower', hy: 'Գծավոր աշտարակ' },
     { en: 'Four stacked sections for the busy wall by the kitchen counter.', hy: 'Չորս հարկանի բլոկ խոհանոցի զբաղված պատի համար։' },

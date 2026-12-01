@@ -4,8 +4,9 @@ import { useT } from '../i18n.jsx';
 import { useCart } from '../cart.jsx';
 import { useCatalog } from '../lib/catalog.jsx';
 import { designName } from '../lib/design.js';
-import { formatAMD, priceOf } from '../lib/config.js';
+import { priceOf } from '../lib/config.js';
 import ProductPreview from './ProductPreview.jsx';
+import { Price } from './Preorder.jsx';
 
 export default function CartDrawer() {
   const t = useT();
@@ -45,7 +46,7 @@ export default function CartDrawer() {
                         <div className="qty" aria-label={t('cart.qty')}>
                           <button onClick={() => setQty(i.id, i.qty - 1)} aria-label="−">−</button><span>{i.qty}</span><button onClick={() => setQty(i.id, i.qty + 1)} aria-label="+">+</button>
                         </div>
-                        <span>{formatAMD(i.price * i.qty, t.lang)}</span>
+                        <Price value={i.price} qty={i.qty} />
                       </div>
                       <button className="line__rm" onClick={() => remove(i.id)}>{t('cart.remove')}</button>
                     </div>
@@ -54,7 +55,7 @@ export default function CartDrawer() {
               })}
             </ul>
             <div className="drawer__foot">
-              <div className="drawer__total"><span>{t('cart.total')}</span><b>{formatAMD(total, t.lang)}</b></div>
+              <div className="drawer__total"><span>{t('cart.total')}</span><Price value={total} /></div>
               <button className="btn btn--ink btn--wide" onClick={() => { setOpen(false); navigate(t.path('/checkout')); }}>{t('cart.checkout')}</button>
             </div>
           </>}

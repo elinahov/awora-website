@@ -3,6 +3,7 @@
 import { clientIp, config, esc, sendEmail, serviceClient } from './_lib.js';
 import { configCode, formatAMD, isPlate, mergePricing, normLevers, patternsFor, priceOf, sectionTypesFor, shapesFor } from '../src/lib/config.js';
 import { DECOR_SIZES } from '../src/data/seed.js';
+import { PREORDER } from '../src/lib/preorder.js';
 
 const MAX_ITEMS = 50, MAX_QTY = 20, RATE_WINDOW_MIN = 10, RATE_MAX = 5;
 const ids = list => list.map(o => o.id);
@@ -133,7 +134,7 @@ export default async function handler(req, res) {
     try {
       await sendEmail({
         to: config.notify(),
-        subject: `Awora order #${order.number} — ${customer.name}, ${formatAMD(total, 'en')}`,
+        subject: `Awora ${PREORDER.on ? 'pre-order' : 'order'} #${order.number} — ${customer.name}, ${formatAMD(total, 'en')}`,
         html: orderEmail(order, colorsById),
         replyTo: customer.email
       });

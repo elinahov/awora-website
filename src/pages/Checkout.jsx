@@ -9,6 +9,8 @@ import { designName } from '../lib/design.js';
 import { formatAMD, priceOf } from '../lib/config.js';
 import { Input, Msg } from '../components/Form.jsx';
 import ProductPreview from '../components/ProductPreview.jsx';
+import { Price, PreorderBanner } from '../components/Preorder.jsx';
+import { PREORDER } from '../lib/preorder.js';
 
 const EMPTY = { name: '', phone: '', email: '', city: '', address: '', note: '' };
 
@@ -37,6 +39,8 @@ export default function Checkout() {
   // show current prices (the server recomputes them anyway)
   const lines = cart.items.map(i => ({ ...i, price: priceOf(i.config, pricing), product: products.find(p => p.slug === i.slug) }));
   const total = lines.reduce((n, l) => n + l.price * l.qty, 0);
+  // pre-order wording while PREORDER.on
+  const co = k => t(PREORDER.on ? `co.pre.${k}` : `co.${k}`);
 
   const submit = async e => {
     e.preventDefault();
@@ -64,8 +68,8 @@ export default function Checkout() {
   if (done !== null) return (
     <section className="page-pad">
       <div className="wrap narrow thanks">
-        <h1 className="h1">{t('co.thanks', { n: done })}</h1>
-        <p className="lede">{t('co.thanksText')}</p>
+        <h1 className="h1">{t(PREORDER.on ? 'co.pre.thanks' : 'co.thanks', { n: done })}</h1>
+        <p className="lede">{co('thanksText')}</p>
         <div className="acc__actions">
           {auth?.user && <Link className="btn btn--ink" to={t.path('/account')}>{t('co.track')}</Link>}
           <Link className="btn btn--line" to={t.path('/catalog')}>{t('co.more')}</Link>
@@ -77,8 +81,9 @@ export default function Checkout() {
   return (
     <section className="page-pad checkout">
       <div className="wrap">
-        <h1 className="h1">{t('co.title')}</h1>
-        <p className="lede">{t('co.lede')}</p>
+        <PreorderBanner className="checkout__banner" />
+        <h1 className="h1">{co('title')}</h1>
+        <p className="lede">{co('lede')}</p>
         {cart.items.length === 0
           ? <div className="checkout__empty"><p>{t('cart.empty')}</p><Link className="btn btn--ink" to={t.path('/catalog')}>{t('nav.catalog')}</Link></div>
           : <div className="checkout__grid">
@@ -100,7 +105,7 @@ export default function Checkout() {
               </fieldset>
               <input className="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" name="website" value={hp} onChange={e => setHp(e.target.value)} />
               <Msg kind="error">{err}</Msg>
-              <button className="btn btn--ink" disabled={busy}>{busy ? t('co.sending') : `${t('co.place')} · ${formatAMD(total, t.lang)}`}</button>
+              <button className="btn btn--ink" disabled={busy}>{busy ? t('co.sending') : `${co('place')} · ${formatAMD(total, t.lang)}`}</button>
             </form>
 
             <aside className="card-box summary">
@@ -110,11 +115,11 @@ export default function Checkout() {
                   <li key={l.id}>
                     <div className="line__img"><ProductPreview config={l.config} /></div>
                     <div><b>{l.product ? designName(l.config, l.product, combos, t) : l.slug}</b><code>{l.code}</code><span className="small">× {l.qty}</span></div>
-                    <span>{formatAMD(l.price * l.qty, t.lang)}</span>
+                    <Price value={l.price} qty={l.qty} />
                   </li>
                 ))}
               </ul>
-              <div className="drawer__total"><span>{t('cart.total')}</span><b>{formatAMD(total, t.lang)}</b></div>
+              <div className="drawer__total"><span>{t('cart.total')}</span><Price value={total} /></div>
             </aside>
           </div>}
       </div>

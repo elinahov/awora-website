@@ -843,3 +843,22 @@ h1, h2, h3, p { margin: 0; }
 @media (max-width: 960px) { .prices__grid { grid-template-columns: 1fr; } }
 .price-row { display: grid; grid-template-columns: 1fr 110px 14px; gap: 10px; align-items: center; padding: 5px 0; font-size: 15px; }
 .admin .price-row input { padding: 7px 10px; border-radius: 10px; text-align: right; }
+
+/* ---------- pre-order (src/lib/preorder.js) ---------- */
+.price { display: inline-flex; align-items: baseline; gap: .45em; flex-wrap: wrap; }
+.price__was { color: var(--ink-soft); font-weight: 400; font-size: .82em; text-decoration-thickness: 1.5px; letter-spacing: 0; }
+.buy__price b.price__now { font-size: 34px; }
+.buy__price .price__was { font-size: 19px; }
+.buy__price { flex-wrap: wrap; }
+.preorder { display: flex; align-items: center; gap: 14px; background: var(--butter); color: var(--ink); border-radius: 18px; padding: 14px 18px; font-size: 15px; line-height: 1.45; }
+.preorder p { margin: 0; }
+.preorder__tag { flex: none; display: inline-block; background: var(--mulberry); color: var(--ivory); border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; line-height: 1.4; align-self: center; }
+:lang(hy) .preorder__tag { text-transform: none; letter-spacing: .02em; }
+.preorder--compact { display: inline-flex; border-radius: 999px; padding: 5px 16px 5px 5px; font-size: 14px; font-weight: 700; gap: 10px; margin-bottom: 18px; text-align: left; }
+.checkout__banner { margin-bottom: 28px; max-width: 760px; }
+@media (max-width: 600px) {
+  .preorder { flex-direction: column; align-items: flex-start; gap: 8px; }
+  .preorder--compact { flex-direction: row; align-items: center; font-size: 12.5px; }
+}
+.buy__price .preorder__tag { color: var(--ivory); font-size: 12px; }
+.preorder--compact { border-radius: 22px; max-width: 100%; }

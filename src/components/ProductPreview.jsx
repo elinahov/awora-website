@@ -255,7 +255,11 @@ export default function ProductPreview({ config, className, title, realistic = f
     const l = n * CELL + 2 * M, s = CELL + 2 * M;
     const W = v ? s : l, H = v ? l : s;
     const d = plate(config.shape, l, s);
-    const tf = v ? `translate(${s} 0) rotate(90)` : undefined, pad = Math.max(P, PAD[config.shape] || 0);
+    const tf = v ? `translate(${s} 0) rotate(90)` : undefined;
+    // "Edge line": the same layered rim as outline frames (base / thin accent line / base face on top)
+    const layered = config.pattern === 'edge', line = s * .032, under = s * .03;
+    const pad = Math.max(P, PAD[config.shape] || 0) + (layered ? line + under : 0);
+    const rimUnder = (fill, w) => <path d={d} transform={tf} fill="none" stroke={fill} strokeWidth={2 * w} strokeLinejoin="round" />;
     const inserts = sh => config.slots.slice(0, n).map((t, i) => {
       const cx = v ? M + CELL / 2 : M + CELL * (i + .5), cy = v ? M + CELL * (i + .5) : M + CELL / 2;
       return <Insert key={i} type={t} cx={cx} cy={cy} fill={acc} levers={config.levers?.[i]} shadow={sh} />;
@@ -263,7 +267,8 @@ export default function ProductPreview({ config, className, title, realistic = f
     if (!realistic) return (
       <svg className={className} viewBox={`${-pad} ${-pad} ${W + 2 * pad} ${H + 2 * pad}`} role="img" aria-label={title}>
         <defs><clipPath id={`c${uid}`}><path d={d} transform={tf} /></clipPath></defs>
-        <path d={d} transform={tf} fill={base} stroke={EDGE} strokeWidth="1" />
+        {layered && <>{rimUnder(base, line + under)}{rimUnder(acc, line)}</>}
+        <path d={d} transform={tf} fill={base} stroke={layered ? 'none' : EDGE} strokeWidth="1" />
         <g clipPath={`url(#c${uid})`}><PatternFill id={`p${uid}`} kind={config.pattern} w={W} h={H} color={pat} base={base} /></g>
         {inserts()}
       </svg>
@@ -286,10 +291,14 @@ export default function ProductPreview({ config, className, title, realistic = f
             <stop offset="1" stopColor="#2A1A22" stopOpacity=".08" />
           </linearGradient>
         </defs>
-        <g transform={`translate(${DEPTH + 9} ${DEPTH + 12})`} filter={`url(#b${uid})`} opacity=".28"><path d={d} transform={tf} fill="#2A1A22" /></g>
+        <g transform={`translate(${DEPTH + 9} ${DEPTH + 12})`} filter={`url(#b${uid})`} opacity=".28">
+          {layered && rimUnder('#2A1A22', line + under)}<path d={d} transform={tf} fill="#2A1A22" />
+        </g>
         {Array.from({ length: DEPTH }, (_, k) => <g key={k} transform={`translate(${DEPTH - k} ${DEPTH - k})`}>
-          <path d={d} transform={tf} fill={sideOf(base)} stroke={k === 0 ? EDGE : 'none'} strokeWidth="1" />
+          {layered && rimUnder(sideOf(base), line + under)}
+          <path d={d} transform={tf} fill={sideOf(base)} stroke={k === 0 && !layered ? EDGE : 'none'} strokeWidth="1" />
         </g>)}
+        {layered && <>{rimUnder(base, line + under)}{rimUnder(acc, line)}</>}
         <path d={d} transform={tf} fill={base} />
         <g clipPath={`url(#c${uid})`}>
           <PatternFill id={`p${uid}`} kind={config.pattern} w={W} h={H} color={pat} base={base} />
