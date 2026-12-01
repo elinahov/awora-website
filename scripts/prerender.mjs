@@ -98,7 +98,7 @@ const llms = `# Awora
 ## Pages
 - [Home (English)](${SITE_URL}/en): what Awora makes and how ordering works
 - [Catalog (English)](${SITE_URL}/en/catalog): every design, filterable by type and sections
-- [Measuring & delivery guide (English)](${SITE_URL}/en/guide): how to measure a switch or socket frame
+- [Measuring guide (English)](${SITE_URL}/en/guide): how to measure a switch or socket frame
 - [Armenian version](${SITE_URL}/hy)
 
 ## Products

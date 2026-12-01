@@ -142,6 +142,9 @@ alter table public.products add constraint products_category_check check (catego
 alter table public.products drop constraint if exists products_kind_check;
 alter table public.products add constraint products_kind_check check (kind in ('cover', 'outline', 'tray', 'frame', 'mirror'));
 
+-- Migration (safe to re-run): how the customer wants to be contacted (whatsapp, telegram, call).
+alter table public.orders add column if not exists contact_via text check (contact_via in ('whatsapp', 'telegram', 'call'));
+
 -- Migration (safe to re-run): colors can be marked "available soon" (shown greyed out, can't be ordered).
 alter table public.colors add column if not exists available boolean not null default true;
 

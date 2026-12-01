@@ -6,13 +6,16 @@ import { track } from '../lib/analytics.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useCatalog } from '../lib/catalog.jsx';
 import { designName } from '../lib/design.js';
-import { formatAMD, priceOf } from '../lib/config.js';
+import { formatAMD, isPlate, priceOf } from '../lib/config.js';
 import { Input, Msg } from '../components/Form.jsx';
+import { Opts } from '../components/Options.jsx';
 import ProductPreview from '../components/ProductPreview.jsx';
 import { Price, PreorderBanner } from '../components/Preorder.jsx';
 import { PREORDER } from '../lib/preorder.js';
 
-const EMPTY = { name: '', phone: '', email: '', city: '', address: '', note: '' };
+const EMPTY = { name: '', phone: '', email: '', via: '', city: '', address: '', note: '' };
+// how the shop gets in touch to confirm the order (all use the phone number)
+const VIA = ['whatsapp', 'telegram', 'call'];
 
 export default function Checkout() {
   const t = useT();
@@ -21,6 +24,9 @@ export default function Checkout() {
   const { products, combos, pricing } = useCatalog();
   const [f, setF] = useState(EMPTY);
   const [hp, setHp] = useState('');
+  // frame sizes per cart line (switch/socket covers and outline frames only), in mm
+  const [sizes, setSizes] = useState({});
+  const sizeBind = (id, k) => ({ value: sizes[id]?.[k] ?? '', onChange: e => setSizes(s => ({ ...s, [id]: { ...s[id], [k]: e.target.value } })) });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [done, setDone] = useState(null);
@@ -39,18 +45,20 @@ export default function Checkout() {
   // show current prices (the server recomputes them anyway)
   const lines = cart.items.map(i => ({ ...i, price: priceOf(i.config, pricing), product: products.find(p => p.slug === i.slug) }));
   const total = lines.reduce((n, l) => n + l.price * l.qty, 0);
+  const plates = lines.filter(l => isPlate(l.config.kind));
   // pre-order wording while PREORDER.on
   const co = k => t(PREORDER.on ? `co.pre.${k}` : `co.${k}`);
 
   const submit = async e => {
     e.preventDefault();
+    if (!VIA.includes(f.via)) { setErr(t('co.viaErr')); document.getElementById('co-via')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
     setBusy(true); setErr('');
     try {
       const headers = { 'Content-Type': 'application/json' };
       if (auth?.session?.access_token) headers.Authorization = `Bearer ${auth.session.access_token}`;
       const r = await fetch('/api/order', {
         method: 'POST', headers,
-        body: JSON.stringify({ customer: f, lang: t.lang, website: hp, items: cart.items.map(i => ({ slug: i.slug, config: i.config, qty: i.qty })) })
+        body: JSON.stringify({ customer: f, lang: t.lang, website: hp, items: cart.items.map(i => ({ slug: i.slug, config: i.config, qty: i.qty, sizes: isPlate(i.config.kind) ? sizes[i.id] : undefined })) })
       });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(r.status === 503 ? t('co.unavailable') : body.error || t('auth.err.generic'));
@@ -94,8 +102,34 @@ export default function Checkout() {
                   <Input label={t('f.name')} required autoComplete="name" maxLength={120} {...bind('name')} />
                   <Input label={t('f.phone')} required type="tel" autoComplete="tel" maxLength={40} placeholder="+374" {...bind('phone')} />
                   <Input className="span2" label={t('f.email')} required type="email" autoComplete="email" maxLength={160} {...bind('email')} />
+                  <div className="inp span2 via" id="co-via">
+                    <span className="inp__label">{t('co.via')}</span>
+                    <Opts value={f.via} label={t('co.via')} onChange={v => { setF(x => ({ ...x, via: v })); setErr(''); }}
+                      options={VIA.map(id => ({ id, label: t(`co.via.${id}`) }))} />
+                    <span className="inp__hint">{t('co.viaHint')}</span>
+                  </div>
                 </div>
               </fieldset>
+              {plates.length > 0 && <fieldset className="sizes" aria-labelledby="co-sizes">
+                <div className="sizes__head">
+                  <h2 className="h3" id="co-sizes">{t('co.sizes')}</h2>
+                  <Link className="linkish" to={t.path('/guide')} target="_blank" rel="noopener">{t('co.howMeasure')} ↗</Link>
+                </div>
+                <p className="small">{t('co.sizesLede')}</p>
+                {plates.map(l => (
+                  <div className="sizes__item" key={l.id}>
+                    {plates.length > 1 && <div className="sizes__name">
+                      <div className="line__img"><ProductPreview config={l.config} /></div>
+                      <div><b>{l.product ? designName(l.config, l.product, combos, t) : l.slug}</b><code>{l.code}</code></div>
+                    </div>}
+                    <div className="sizes__grid">
+                      <Input label={t('f.w')} required type="number" inputMode="decimal" min={20} max={400} step="any" {...sizeBind(l.id, 'w')} />
+                      <Input label={t('f.h')} required type="number" inputMode="decimal" min={20} max={400} step="any" {...sizeBind(l.id, 'h')} />
+                      <Input label={t('f.d')} hint={t('f.optional')} type="number" inputMode="decimal" min={0} max={100} step="any" {...sizeBind(l.id, 'd')} />
+                    </div>
+                  </div>
+                ))}
+              </fieldset>}
               <fieldset><legend className="h3">{t('co.delivery')}</legend>
                 <div className="form__grid">
                   <Input label={t('f.city')} required autoComplete="address-level2" maxLength={80} {...bind('city')} />

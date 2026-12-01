@@ -7,6 +7,8 @@ import ProductPreview from '../../components/ProductPreview.jsx';
 import { Msg, Select, Input } from '../../components/Form.jsx';
 import { STATUSES, STATUS_LABEL, fmtDate } from './Orders.jsx';
 
+const VIA_LABEL = { whatsapp: 'WhatsApp', telegram: 'Telegram', call: 'Phone call' };
+
 export default function OrderDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -49,6 +51,7 @@ export default function OrderDetail() {
           <dl className="kv">
             <dt>Name</dt><dd>{o.name}</dd>
             <dt>Phone</dt><dd><a href={`tel:${o.phone}`}>{o.phone}</a></dd>
+            {o.contact_via && <><dt>Contact via</dt><dd><b>{VIA_LABEL[o.contact_via] || o.contact_via}</b></dd></>}
             <dt>Email</dt><dd><a href={`mailto:${o.email}`}>{o.email}</a></dd>
             <dt>City</dt><dd>{o.city}</dd>
             <dt>Address</dt><dd>{o.address}</dd>
@@ -78,6 +81,7 @@ export default function OrderDetail() {
               <div>
                 <b>{i.name?.en || i.slug}</b> <span className="small">({i.slug})</span>
                 <code>{i.code}</code>
+                {i.sizes && <span className="small"><b>Size: {i.sizes.w} × {i.sizes.h} mm{i.sizes.d != null && `, depth ${i.sizes.d} mm`}</b></span>}
                 <span className="small">Base {colorName(i.config.colors.base)} · pattern {colorName(i.config.colors.pattern)} · accent {colorName(i.config.colors.accent)} · {formatAMD(i.price, 'en')} × {i.qty}</span>
               </div>
               <span>{formatAMD(i.price * i.qty, 'en')}</span>

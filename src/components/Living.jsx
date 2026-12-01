@@ -7,7 +7,7 @@ import { clamp, isMobile, reducedMotion } from '../lib/motion.js';
    - motes: a few small objects spawned only while scrolling, mostly in the side margins.
    Solid fills only, no shadows, outlines or sparkles. */
 
-const C = { mulberry: '#641C35', persimmon: '#526B9B', petal: '#DDA9AE', periwinkle: '#A9B5CD', ivory: '#F3EDE4', butter: '#B9C6A2', mint: '#D5DCC6', lilac: '#E9CFCF' };
+const C = { mulberry: '#641C35', persimmon: '#526B9B', petal: '#DDA9AE', periwinkle: '#A9B5CD', ivory: '#FFF9F4', butter: '#B9C6A2', mint: '#D5DCC6', lilac: '#E9CFCF' };
 
 // each object is drawn in a 100x100 box from a main color (a) and a second color (b)
 const OBJECTS = {

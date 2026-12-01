@@ -6,7 +6,7 @@ function Diagram() {
   return (
     <svg className="guide__svg" viewBox="0 0 320 240" aria-hidden="true">
       <rect x="60" y="40" width="160" height="160" rx="14" fill="#DDA9AE" />
-      <rect x="105" y="80" width="70" height="80" rx="8" fill="#F3EDE4" stroke="#2D3A6A" strokeWidth="2" />
+      <rect x="105" y="80" width="70" height="80" rx="8" fill="#FFF9F4" stroke="#2D3A6A" strokeWidth="2" />
       <g stroke="#2D3A6A" strokeWidth="2" fill="none" strokeLinecap="round">
         <path d="M60 22H220M60 16v12M220 16v12" /><path d="M238 40V200M232 40h12M232 200h12" />
         <path d="M105 176H175M105 170v12M175 170v12" strokeDasharray="4 4" />
@@ -42,7 +42,6 @@ export default function Guide() {
         <p className="lede guide__photo reveal">{t('guide.photo')}</p>
         <div className="guide__info">
           <div className="info reveal"><h2 className="h3">{t('guide.prod.t')}</h2><p>{t('guide.prod.d')}</p></div>
-          <div className="info reveal"><h2 className="h3">{t('guide.del.t')}</h2><p>{t('guide.del.d')}</p></div>
         </div>
       </div>
     </section>

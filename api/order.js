@@ -5,9 +5,19 @@ import { configCode, formatAMD, isPlate, mergePricing, normLevers, patternsFor, 
 import { DECOR_SIZES } from '../src/data/seed.js';
 import { PREORDER } from '../src/lib/preorder.js';
 
+const VIA = { whatsapp: 'WhatsApp', telegram: 'Telegram', call: 'Phone call' };
 const MAX_ITEMS = 50, MAX_QTY = 20, RATE_WINDOW_MIN = 10, RATE_MAX = 5;
 const ids = list => list.map(o => o.id);
 const str = (v, max) => typeof v === 'string' ? v.trim().slice(0, max) : '';
+
+// Frame sizes in mm for covers and outline frames: width and height required, depth optional.
+function cleanSizes(raw) {
+  const num = (v, min, max) => { const n = Number(String(v ?? '').replace(',', '.')); return String(v ?? '').trim() !== '' && n >= min && n <= max ? Math.round(n * 10) / 10 : null; };
+  const w = num(raw?.w, 20, 400), h = num(raw?.h, 20, 400);
+  if (w === null || h === null) throw new Bad('Please enter the width and height of each frame in millimetres (20–400).');
+  const d = num(raw?.d, 0, 100);
+  return d === null ? { w, h } : { w, h, d };
+}
 
 class Bad extends Error { constructor(msg, status = 400) { super(msg); this.status = status; } }
 
@@ -34,13 +44,16 @@ function cleanConfig(raw, product, colorIds) {
   };
 }
 
+const sizeText = s => `${s.w} × ${s.h} mm${s.d != null ? `, depth ${s.d} mm` : ''}`;
+
 function orderEmail(order, colorsById) {
   const sw = id => `<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${esc(colorsById[id]?.hex || '#ccc')};border:1px solid #0002;vertical-align:-2px"></span> ${esc(colorsById[id]?.name?.en || id)}`;
   const rows = order.items.map(i => `
     <tr>
       <td style="padding:10px 8px;border-bottom:1px solid #eee"><b>${esc(i.name?.en || i.slug)}</b><br>
         <code style="font-size:12px;color:#641C35">${esc(i.code)}</code><br>
-        <span style="font-size:12px">${sw(i.config.colors.base)} &nbsp; ${sw(i.config.colors.pattern)} &nbsp; ${sw(i.config.colors.accent)}</span></td>
+        <span style="font-size:12px">${sw(i.config.colors.base)} &nbsp; ${sw(i.config.colors.pattern)} &nbsp; ${sw(i.config.colors.accent)}</span>
+        ${i.sizes ? `<br><span style="font-size:13px"><b>Size:</b> ${esc(sizeText(i.sizes))}</span>` : ''}</td>
       <td style="padding:10px 8px;border-bottom:1px solid #eee;text-align:center">${i.qty}</td>
       <td style="padding:10px 8px;border-bottom:1px solid #eee;text-align:right;white-space:nowrap">${esc(formatAMD(i.price * i.qty, 'en'))}</td>
     </tr>`).join('');
@@ -51,10 +64,10 @@ function orderEmail(order, colorsById) {
     <h2 style="margin:0 0 4px">New order #${order.number}</h2>
     <p style="margin:0 0 18px;color:#7a5a66">${esc(new Date(order.created_at).toUTCString())} · ${order.user_id ? 'signed-in customer' : 'guest'} · site language: ${esc(order.lang)}</p>
     <table style="font-size:14px;margin-bottom:18px">
-      ${line('Name', order.name)}${line('Phone', order.phone)}${line('Email', order.email)}${line('City', order.city)}${line('Address', order.address)}${line('Note', order.note)}
+      ${line('Name', order.name)}${line('Phone', order.phone)}${line('Contact via', VIA[order.contact_via])}${line('Email', order.email)}${line('City', order.city)}${line('Address', order.address)}${line('Note', order.note)}
     </table>
     <table style="width:100%;border-collapse:collapse;font-size:14px">
-      <tr style="text-align:left;background:#F3EDE4"><th style="padding:8px">Item</th><th style="padding:8px">Qty</th><th style="padding:8px;text-align:right">Sum</th></tr>
+      <tr style="text-align:left;background:#FFF9F4"><th style="padding:8px">Item</th><th style="padding:8px">Qty</th><th style="padding:8px;text-align:right">Sum</th></tr>
       ${rows}
       <tr><td colspan="2" style="padding:12px 8px;text-align:right"><b>Total</b></td><td style="padding:12px 8px;text-align:right"><b>${esc(formatAMD(order.total, 'en'))}</b></td></tr>
     </table>
@@ -74,8 +87,10 @@ export default async function handler(req, res) {
     const c = b.customer || {};
     const customer = {
       name: str(c.name, 120), phone: str(c.phone, 40), email: str(c.email, 160).toLowerCase(),
-      city: str(c.city, 80), address: str(c.address, 300), note: str(c.note, 1000) || null
+      city: str(c.city, 80), address: str(c.address, 300), note: str(c.note, 1000) || null,
+      contact_via: VIA[c.via] ? c.via : null
     };
+    if (!customer.contact_via) throw new Bad('Please choose how we should contact you.');
     if (!customer.name || !customer.phone || !customer.city || !customer.address) throw new Bad('Please fill in all required fields');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)) throw new Bad('Please enter a valid email');
     if (!/^[+\d][\d\s()-]{5,}$/.test(customer.phone)) throw new Bad('Please enter a valid phone number');
@@ -117,13 +132,19 @@ export default async function handler(req, res) {
       const qty = Math.floor(Number(i.qty));
       if (!(qty >= 1 && qty <= MAX_QTY)) throw new Bad('Invalid quantity');
       const cfg = cleanConfig(i.config, product, colorIds);
-      return { slug: product.slug, name: product.name, config: cfg, code: configCode(cfg), qty, price: priceOf(cfg, pricing) };
+      const sizes = isPlate(cfg.kind) ? cleanSizes(i.sizes) : undefined;
+      return { slug: product.slug, name: product.name, config: cfg, code: configCode(cfg), qty, price: priceOf(cfg, pricing), ...(sizes && { sizes }) };
     });
     const total = lines.reduce((n, l) => n + l.price * l.qty, 0);
 
-    const { data: order, error } = await db.from('orders')
-      .insert({ ...customer, lang, items: lines, total, user_id: userId, ip })
-      .select('*').single();
+    const row = { ...customer, lang, items: lines, total, user_id: userId, ip };
+    let { data: order, error } = await db.from('orders').insert(row).select('*').single();
+    // Database not migrated yet (no orders.contact_via column): keep the choice in the note instead.
+    if (error && /contact_via/.test(error.message)) {
+      const { contact_via, ...rest } = row;
+      const via = `Contact via: ${VIA[contact_via]}`;
+      ({ data: order, error } = await db.from('orders').insert({ ...rest, note: rest.note ? `${via}\n${rest.note}` : via }).select('*').single());
+    }
     if (error) throw new Error(error.message);
 
     // Keep the signed-in customer's details for next time.

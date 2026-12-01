@@ -135,7 +135,6 @@ function Hero() {
         <AWMark className="seal__aw" />
       </div>
       <div className="hero__copy" ref={copyRef}>
-        <PreorderBanner compact className="hero__preorder fade-in" />
         <span className="eyebrow hero__eyebrow fade-in">{t('hero.eyebrow')}</span>
         <Headline l1={t('hero.l1')} l2={t('hero.l2')} />
         <p className="hero__sub fade-in">{t('hero.sub')}</p>
@@ -158,7 +157,43 @@ function Hero() {
 }
 
 /* ---------- two crossing tilted bands moving in opposite directions ---------- */
+/* On touch screens a band is a native horizontal scroller the visitor can swipe; it keeps drifting
+   on its own (px per second, negative = leftward content flow reversed) and resumes after a swipe. */
+function useSwipeBand(ref, speed) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || !matchMedia('(hover: none), (max-width: 899px)').matches) return;
+    el.classList.add('band--swipe');
+    const setW = () => el.querySelector('.band__set')?.offsetWidth || 0;
+    let pos = setW(), held = false, resume = 0, last = performance.now(), raf;
+    el.scrollLeft = pos;
+    // keep the scroll inside the 2nd set so there is always content on both sides
+    const wrap = () => { const w = setW(); if (!w) return; if (pos < w * .5) pos += w; else if (pos > w * 1.5) pos -= w; };
+    const tick = now => {
+      const dt = Math.min(now - last, 64) / 1000; last = now;
+      if (!held && now > resume && !reducedMotion()) { pos += speed * dt; wrap(); el.scrollLeft = pos; }
+      raf = requestAnimationFrame(tick);
+    };
+    const down = () => { held = true; };
+    const up = () => { held = false; resume = performance.now() + 1200; };
+    // user swipes (and their momentum) move `pos`; the drift waits until they settle
+    const onScroll = () => { if (held || performance.now() < resume) { if (!held) resume = performance.now() + 900; pos = el.scrollLeft; const p = pos; wrap(); if (p !== pos) el.scrollLeft = pos; } };
+    el.addEventListener('touchstart', down, { passive: true });
+    el.addEventListener('touchend', up); el.addEventListener('touchcancel', up);
+    el.addEventListener('scroll', onScroll, { passive: true });
+    raf = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(raf); el.classList.remove('band--swipe');
+      el.removeEventListener('touchstart', down); el.removeEventListener('touchend', up);
+      el.removeEventListener('touchcancel', up); el.removeEventListener('scroll', onScroll);
+    };
+  }, [ref, speed]);
+}
+
 function Bands() {
+  const aRef = useRef(null), bRef = useRef(null);
+  useSwipeBand(aRef, 28);
+  useSwipeBand(bRef, -22);
   const t = useT();
   const { collections } = useCatalog();
   const words = [1, 2, 3, 4].map(i => t(`band.${i}`));
@@ -168,8 +203,8 @@ function Bands() {
   const rowB = k => <span className="band__set" key={k} aria-hidden="true">{words.map(w => <span key={w}>{w}</span>)}</span>;
   return (
     <div className="bands">
-      <nav className="band band--a" aria-label={t('cat.collection')}><div className="band__track">{[0, 1, 2, 3].map(rowA)}</div></nav>
-      <div className="band band--b" aria-hidden="true"><div className="band__track band__track--rev">{[0, 1, 2, 3].map(rowB)}</div></div>
+      <nav className="band band--a" ref={aRef} aria-label={t('cat.collection')}><div className="band__track">{[0, 1, 2, 3].map(rowA)}</div></nav>
+      <div className="band band--b" ref={bRef} aria-hidden="true"><div className="band__track band__track--rev">{[0, 1, 2, 3].map(rowB)}</div></div>
     </div>
   );
 }
@@ -368,6 +403,7 @@ function Featured() {
         <div className="sec-head sec-head--center">
           <h2 className="h2 reveal">{t('feat.title')}</h2>
         </div>
+        <div className="featured__preorder reveal"><PreorderBanner compact /></div>
         <div className="grid">{products.map((p, i) => <ProductCard key={p.slug} product={p} index={i} />)}</div>
         <div className="center"><Link className="btn btn--line magnet" to={t.path('/catalog')}>{t('feat.all')} <span aria-hidden="true">→</span></Link></div>
       </div>
