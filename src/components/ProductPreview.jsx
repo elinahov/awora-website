@@ -43,11 +43,11 @@ const daisy = (r, base, color) => <g>
 </g>;
 // Four-point sparkle with curved sides.
 const sparkle = r => { const k = r * .18; return `M0 ${-r}Q${k} ${-k} ${r} 0Q${k} ${k} 0 ${r}Q${-k} ${k} ${-r} 0Q${-k} ${-k} 0 ${-r}Z`; };
-// Hand-placed sparkles [x, y, radius, rotation] on one tile; ones that cross an edge are wrapped so the tile is seamless.
-const SPARK_TILE = 140;
+// Hand-placed sparkles [x, y, radius, rotation] on one tile, all upright; ones that cross an edge are wrapped so the tile is seamless.
+const SPARK_TILE = 118;
 const SPARKS = [
-  [18, 22, 12, 0], [74, 12, 8, 16], [118, 42, 10, -12], [46, 64, 9, 22],
-  [96, 90, 12, 6], [18, 106, 8, -18], [62, 118, 10, 10], [128, 128, 8, -6],
+  [15, 19, 12, 0], [62, 10, 8, 0], [99, 35, 10, 0], [39, 54, 9, 0],
+  [81, 76, 12, 0], [15, 89, 8, 0], [52, 99, 10, 0], [108, 108, 8, 0],
 ];
 // Blobs: hand-drawn worm strokes and drops on one tile.
 const BLOB_TILE = 150;
@@ -105,7 +105,7 @@ function PatternFill({ id, kind, w, h, color, base }) {
       return <><defs><pattern id={id} width="34" height="34" patternUnits="userSpaceOnUse" patternTransform="translate(9 9)">
         <path d="M0 0H34M0 0V34" stroke={color} strokeWidth="2.4" fill="none" />
       </pattern></defs><rect x={-BLEED} y={-BLEED} width={w + 2 * BLEED} height={h + 2 * BLEED} fill={`url(#${id})`} /></>;
-    case 'sparkles': // loosely scattered, slightly turned sparkles on a large tile so the repeat doesn't read as a grid
+    case 'sparkles': // loosely scattered upright sparkles on a large tile so the repeat doesn't read as a grid
       return <><defs><pattern id={id} width={SPARK_TILE} height={SPARK_TILE} patternUnits="userSpaceOnUse">
         {SPARKS.flatMap(([x, y, r, rot], i) => [-1, 0, 1].flatMap(dx => [-1, 0, 1].map(dy => {
           const X = x + dx * SPARK_TILE, Y = y + dy * SPARK_TILE;

@@ -23,7 +23,7 @@ export default {
 
   "walk.eyebrow": "Shapes, patterns, colors",
   "walk.title": "Pick a design. Make it yours.",
-  "walk.lede": "Covers and outline frames, mixed and matched. Open one as a starting point, then change anything.",
+  "walk.lede": "Our ten favorite combos. Open one as a starting point, then change anything.",
   "walk.outline": "outline frame",
   "walk.end": "Your combination is next.",
   "walk.endCta": "Open the configurator",

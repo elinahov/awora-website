@@ -268,21 +268,16 @@ function Studio() {
    It links to the product of its line with the design in the URL, so the configurator opens on it.
    [kind, shape, slots, pattern, base, pattern color, accent, lever toppers?] */
 const WALK_DESIGNS = [
-  ['cover', 'cloud', ['socket', 'k1'], 'confetti', 'misty', 'yellow', 'yellow'],
-  ['outline', 'wavy', ['k1'], 'edge', 'orange', 'orange', 'red'],
-  ['cover', 'flower', ['socket'], 'plain', 'burgundy', 'sand', 'burgundy'],
-  ['cover', 'cloud', ['socket', 'k1'], 'stripes', 'misty', 'white', 'yellow'],
-  ['cover', 'cloud', ['k1'], 'grid', 'navy', 'yellow', 'yellow'],
-  ['outline', 'cloud', ['k1', 'socket'], 'edge', 'blue', 'blue', 'yellow'],
-  ['cover', 'wavy', ['k1'], 'stripes', 'navy', 'burgundy', 'burgundy'],
-  ['cover', 'cloud', ['k1', 'k1'], 'blobs', 'burgundy', 'white', 'white'],
-  ['cover', 'clover', ['k1'], 'cherries', 'yellow', 'red', 'red', [['clover']]],
-  ['outline', 'flower', ['socket'], 'edge', 'red', 'red', 'white'],
-  ['cover', 'square', ['k1'], 'tiles', 'black', 'yellow', 'yellow'],
+  ['cover', 'clover', ['k1'], 'cherries', 'yellow', 'red', 'white'],
   ['cover', 'cloud', ['k1', 'socket'], 'flowers', 'blue', 'white', 'white'],
-  ['cover', 'circle', ['k1'], 'checks', 'sand', 'misty', 'sand'],
-  ['outline', 'wavy', ['k1', 'k1'], 'edge', 'navy', 'navy', 'sunflower'],
-  ['cover', 'wavy', ['k1'], 'dots', 'white', 'burgundy', 'burgundy']
+  ['cover', 'flower', ['socket'], 'checks', 'sand', 'orange', 'white'],
+  ['cover', 'circle', ['k1'], 'dots', 'red', 'white', 'white'],
+  ['cover', 'square', ['k1', 'k1'], 'tiles', 'navy', 'sunflower', 'sunflower'],
+  ['cover', 'cloud', ['socket', 'k1'], 'sparkles', 'navy', 'sunflower', 'white'],
+  ['cover', 'wavy', ['k1'], 'stripes', 'white', 'green', 'green'],
+  ['cover', 'clover', ['k1', 'k1'], 'grid', 'green', 'white', 'white'],
+  ['cover', 'flower', ['k1'], 'plain', 'sunflower', 'sunflower', 'white'],
+  ['cover', 'square', ['k1', 'socket'], 'halves', 'black', 'sand', 'sand']
 ];
 const WALK_SLUGS = { cover: 'cloud-switch', outline: 'wavy-outline' };
 const walkConfig = ([kind, shape, slots, pattern, base, pcolor, accent, levers]) => ({
@@ -296,11 +291,14 @@ function Walk() {
   const { products, colors } = useCatalog();
   const pieces = WALK_DESIGNS.map(walkConfig).filter(cfg => products.some(p => p.slug === WALK_SLUGS[cfg.kind]));
   const nameOf = (list, id) => t.pick(list.find(o => o.id === id)?.name || { en: id, hy: id });
-  // placard: the pattern (or the color, when plain) and the shape, plus "outline" for frames
-  const label = cfg => ({
-    title: cfg.pattern === 'plain' ? nameOf(colors, cfg.colors.base) : nameOf(patternsFor(cfg.kind), cfg.pattern),
-    sub: `${nameOf(shapesFor(cfg.kind), cfg.shape)}${cfg.kind === 'outline' ? ` · ${t('walk.outline')}` : ''}`
-  });
+  // caption, as on the board: "01 Clover · Cherries · Yellow / Red" (plain shows just the color)
+  const label = cfg => [
+    nameOf(shapesFor(cfg.kind), cfg.shape),
+    nameOf(patternsFor(cfg.kind), cfg.pattern),
+    cfg.pattern === 'plain' || cfg.colors.pattern === cfg.colors.base
+      ? nameOf(colors, cfg.colors.base)
+      : `${nameOf(colors, cfg.colors.base)} / ${nameOf(colors, cfg.colors.pattern)}`
+  ].join(' · ');
   const secRef = useRef(null), trackRef = useRef(null), barRef = useRef(null);
   const [n, setN] = useState(1);
   useEffect(() => {
@@ -323,7 +321,6 @@ function Walk() {
     return () => { cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('resize', size); };
   }, [pieces.length]);
   if (!pieces.length) return null;
-  const fields = ['ivory', 'periwinkle', 'petal', 'butter', 'lilac', 'mint', 'ivory', 'petal'];
   return (
     <section className="walk" id="walk" ref={secRef} aria-labelledby="walk-title">
       <div className="walk__stick">
@@ -335,15 +332,14 @@ function Walk() {
             <p className="lede">{t('walk.lede')}</p>
           </div>
           {pieces.map((cfg, i) => {
-            const { title, sub } = label(cfg);
+            const no = String(i + 1).padStart(2, '0'), cap = label(cfg);
             const q = new URLSearchParams(configToQuery(cfg)).toString();
             return (
-              <Link key={i} to={t.path(`/product/${WALK_SLUGS[cfg.kind]}?${q}`)} className={`piece reveal piece--${['tall', 'low', 'high'][i % 3]}`} style={{ '--r': `${[-3, 2, -1.5, 3][i % 4]}deg` }}>
-                <div className={`piece__frame field--${fieldFor(cfg.colors.base, fields[i % fields.length])}`}>
-                  <ProductPreview config={cfg} className="piece__img" title={`${title}, ${sub}`} />
-                  <span className="piece__no">{String(i + 1).padStart(2, '0')}</span>
+              <Link key={i} to={t.path(`/product/${WALK_SLUGS[cfg.kind]}?${q}`)} className={`piece reveal piece--${['tall', 'low', 'high'][i % 3]}`}>
+                <div className="piece__frame" style={{ '--n': cfg.sections }}>
+                  <ProductPreview config={cfg} className="piece__img" title={cap} realistic />
                 </div>
-                <div className="placard"><b>{title}</b><span>{sub} →</span></div>
+                <p className="placard">{no} {cap}</p>
               </Link>
             );
           })}
