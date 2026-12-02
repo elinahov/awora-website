@@ -227,7 +227,8 @@ function Socket({ cx, cy, fill, shadow }) {
 
 function Insert({ type, cx, cy, fill, levers = [], shadow }) {
   if (type === 'blank') return null;
-  if (type === 'socket') return <Socket cx={cx} cy={cy} fill={fill} shadow={shadow} />;
+  // sockets aren't printed in color: the customer's own socket shows through, always neutral
+  if (type === 'socket') return <Socket cx={cx} cy={cy} fill={WALL} shadow={shadow} />;
   const n = +type.slice(1), gap = KEY_GAP[n], xs = Array.from({ length: n }, (_, i) => cx + (i - (n - 1) / 2) * gap);
   return <g>
     {xs.map((x, i) => levers[i] && levers[i] !== 'none' && <rect key={`s${i}`} x={x - 7.75} y={cy - 14.25} width="15.5" height="28.5" rx="7.75" fill="rgba(58,36,48,.45)" />)}

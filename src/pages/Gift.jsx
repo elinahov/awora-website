@@ -95,12 +95,12 @@ function GoldDust() {
 const B = { navy: '#526B9B', rose: '#DDA9AE', wasabi: '#B9C6A2', sky: '#A9B5CD', lilac: '#E9CFCF', mint: '#D5DCC6' };
 const FLYERS = [
   { obj: 'butterfly', pair: [B.sky, B.rose], w: 84, x: 16, y: 30, mx: 8, my: 16, a: 'flyA', t: 14 },
-  { obj: 'balloon', pair: [B.navy], w: 116, x: 7, y: 56, mx: 2, my: 72, a: 'bob', t: 7 },
-  { obj: 'balloon', pair: [B.rose], w: 96, x: 88, y: 20, mx: 80, my: 14, a: 'bob', t: 8.5, d: 1.5 },
+  { obj: 'balloon', pair: [B.navy], w: 116, x: 7, y: 56, mx: 2, my: 72, a: 'giftBob', t: 7 },
+  { obj: 'balloon', pair: [B.rose], w: 96, x: 88, y: 20, mx: 80, my: 14, a: 'giftBob', t: 8.5, d: 1.5 },
   { obj: 'butterfly', pair: [B.navy, B.wasabi], w: 66, x: 84, y: 64, mx: 76, my: 76, a: 'flyB', t: 17 },
-  { obj: 'airballoon', pair: [B.navy, B.wasabi], w: 96, x: 74, y: 6, mx: 62, my: 6, a: 'drift', t: 13, desk: true },
+  { obj: 'airballoon', pair: [B.navy, B.wasabi], w: 96, x: 74, y: 6, mx: 62, my: 6, a: 'giftDrift', t: 13, desk: true },
   { obj: 'butterfly', pair: [B.lilac, B.mint], w: 50, x: 28, y: 82, mx: 30, my: 84, a: 'flyB', t: 12, d: 3, desk: true },
-  { obj: 'balloon', pair: [B.wasabi], w: 78, x: 22, y: 6, mx: 0, my: 0, a: 'bob', t: 9, d: 3, desk: true }
+  { obj: 'balloon', pair: [B.wasabi], w: 78, x: 22, y: 6, mx: 0, my: 0, a: 'giftBob', t: 9, d: 3, desk: true }
 ];
 const Flyers = () => (
   <div className="flyers" aria-hidden="true">
