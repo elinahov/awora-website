@@ -15,7 +15,7 @@ export default function Orders() {
   const [q, setQ] = useState('');
 
   useEffect(() => {
-    supabase.from('orders').select('id, number, created_at, name, phone, email, city, items, total, status, user_id')
+    supabase.from('orders').select('*')
       .order('created_at', { ascending: false }).limit(1000)
       .then(({ data, error }) => { if (error) setErr(error.message); setOrders(data || []); });
   }, []);
@@ -46,7 +46,7 @@ export default function Orders() {
                   <td><Link to={o.id}>{o.name}</Link><br /><span className="small">{o.phone}</span></td>
                   <td>{o.city}</td>
                   <td>{o.items.reduce((n, i) => n + i.qty, 0)}</td>
-                  <td>{formatAMD(o.total, 'en')}</td>
+                  <td>{formatAMD(o.total - (o.gift_amount || 0), 'en')}{o.gift_amount > 0 && <><br /><span className="small">gift −{formatAMD(o.gift_amount, 'en')}</span></>}</td>
                   <td><span className={`status status--${o.status}`}>{STATUS_LABEL[o.status]}</span></td>
                 </tr>
               ))}

@@ -15,7 +15,7 @@ export default function AdminLayout() {
   else body = (
     <>
       <nav className="admin__tabs" aria-label="Admin">
-        {[['orders', 'Orders'], ['products', 'Products'], ['collections', 'Collections'], ['palette', 'Colors & combos'], ['prices', 'Prices']]
+        {[['orders', 'Orders'], ['products', 'Products'], ['collections', 'Collections'], ['palette', 'Colors & combos'], ['prices', 'Prices'], ['gifts', 'Gift cards']]
           .map(([to, label]) => <NavLink key={to} to={to}>{label}</NavLink>)}
       </nav>
       <Outlet />

@@ -12,10 +12,20 @@ import { Opts } from '../components/Options.jsx';
 import ProductPreview from '../components/ProductPreview.jsx';
 import { Price, PreorderBanner } from '../components/Preorder.jsx';
 import { PREORDER } from '../lib/preorder.js';
+import { GIFT_KEY, normGiftCode } from '../lib/gift.js';
+
+const store = { get: () => { try { return localStorage.getItem(GIFT_KEY) || ''; } catch { return ''; } }, set: v => { try { v ? localStorage.setItem(GIFT_KEY, v) : localStorage.removeItem(GIFT_KEY); } catch { /* private mode */ } } };
 
 const EMPTY = { name: '', phone: '', email: '', via: '', city: '', address: '', note: '' };
 // how the shop gets in touch to confirm the order (all use the phone number)
 const VIA = ['whatsapp', 'telegram', 'call'];
+// Default frame sizes in mm: Legrand 86 mm frames (86 × 86 for one gang; each extra gang adds the
+// 71 mm centre-to-centre pitch: 157, 228, 299). Vertical covers swap width and height. Depth is left to the customer.
+const LEGRAND = { size: 86, pitch: 71 };
+const legrandSize = cfg => {
+  const long = LEGRAND.size + LEGRAND.pitch * ((cfg?.sections || 1) - 1);
+  return cfg?.orientation === 'v' ? { w: LEGRAND.size, h: long } : { w: long, h: LEGRAND.size };
+};
 
 export default function Checkout() {
   const t = useT();
@@ -26,10 +36,33 @@ export default function Checkout() {
   const [hp, setHp] = useState('');
   // frame sizes per cart line (switch/socket covers and outline frames only), in mm
   const [sizes, setSizes] = useState({});
-  const sizeBind = (id, k) => ({ value: sizes[id]?.[k] ?? '', onChange: e => setSizes(s => ({ ...s, [id]: { ...s[id], [k]: e.target.value } })) });
+  // prefilled with the standard Legrand 86 mm frame, so most people can leave them as they are
+  const sizesOf = i => ({ ...legrandSize(i.config), ...sizes[i.id] });
+  const sizeBind = (i, k) => ({ value: sizesOf(i)[k] ?? '', onChange: e => setSizes(s => ({ ...s, [i.id]: { ...s[i.id], [k]: e.target.value } })) });
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [done, setDone] = useState(null);
+  // gift card: typed code → checked with /api/gift → { code, balance } (the server redeems it with the order)
+  const [giftIn, setGiftIn] = useState('');
+  const [gift, setGift] = useState(null);
+  const [giftErr, setGiftErr] = useState('');
+  const [giftBusy, setGiftBusy] = useState(false);
+  const applyGift = async (raw, quiet) => {
+    const code = normGiftCode(raw);
+    setGiftErr('');
+    if (!code) { if (!quiet) setGiftErr(t('co.gift.bad')); return; }
+    setGiftBusy(true);
+    try {
+      const r = await fetch('/api/gift', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'view', code }) });
+      const body = await r.json().catch(() => ({}));
+      if (r.status === 503) { if (!quiet) setGiftErr(t('co.gift.off')); return; }
+      if (!r.ok || body.card?.state !== 'ok') { if (!quiet) setGiftErr(t('co.gift.bad')); if (quiet) store.set(''); return; }
+      setGift({ code: body.card.code, balance: body.card.balance }); setGiftIn(body.card.code); store.set(body.card.code);
+    } catch { if (!quiet) setGiftErr(t('co.gift.off')); } finally { setGiftBusy(false); }
+  };
+  const removeGift = () => { setGift(null); setGiftIn(''); setGiftErr(''); store.set(''); };
+  // a code opened on the gift page is filled in and checked automatically
+  useEffect(() => { const c = store.get(); if (c) { setGiftIn(c); applyGift(c, true); } }, []); // eslint-disable-line
 
   // prefill from the account
   useEffect(() => {
@@ -45,6 +78,8 @@ export default function Checkout() {
   // show current prices (the server recomputes them anyway)
   const lines = cart.items.map(i => ({ ...i, price: priceOf(i.config, pricing), product: products.find(p => p.slug === i.slug) }));
   const total = lines.reduce((n, l) => n + l.price * l.qty, 0);
+  const giftOff = gift ? Math.min(gift.balance, total) : 0;
+  const due = total - giftOff;
   const plates = lines.filter(l => isPlate(l.config.kind));
   // pre-order wording while PREORDER.on
   const co = k => t(PREORDER.on ? `co.pre.${k}` : `co.${k}`);
@@ -58,13 +93,14 @@ export default function Checkout() {
       if (auth?.session?.access_token) headers.Authorization = `Bearer ${auth.session.access_token}`;
       const r = await fetch('/api/order', {
         method: 'POST', headers,
-        body: JSON.stringify({ customer: f, lang: t.lang, website: hp, items: cart.items.map(i => ({ slug: i.slug, config: i.config, qty: i.qty, sizes: isPlate(i.config.kind) ? sizes[i.id] : undefined })) })
+        body: JSON.stringify({ customer: f, lang: t.lang, website: hp, giftCode: gift?.code, items: cart.items.map(i => ({ slug: i.slug, config: i.config, qty: i.qty, sizes: isPlate(i.config.kind) ? sizesOf(i) : undefined })) })
       });
       const body = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(r.status === 503 ? t('co.unavailable') : body.error || t('auth.err.generic'));
       // Order placed (no online payment): reported to Google Analytics as a purchase.
       track('purchase', { transaction_id: String(body.number), currency: 'AMD', value: body.total ?? total,
         items: lines.map(l => ({ item_id: l.slug, item_name: l.product?.name?.en || l.slug, item_variant: l.code, price: l.price, quantity: l.qty })) });
+      if (gift && gift.balance - (body.giftAmount || 0) <= 0) store.set(''); // keep a code that still has money on it
       setDone(body.number);
       cart.clear();
       scrollTo(0, 0);
@@ -123,9 +159,9 @@ export default function Checkout() {
                       <div><b>{l.product ? designName(l.config, l.product, combos, t) : l.slug}</b><code>{l.code}</code></div>
                     </div>}
                     <div className="sizes__grid">
-                      <Input label={t('f.w')} required type="number" inputMode="decimal" min={20} max={400} step="any" {...sizeBind(l.id, 'w')} />
-                      <Input label={t('f.h')} required type="number" inputMode="decimal" min={20} max={400} step="any" {...sizeBind(l.id, 'h')} />
-                      <Input label={t('f.d')} hint={t('f.optional')} type="number" inputMode="decimal" min={0} max={100} step="any" {...sizeBind(l.id, 'd')} />
+                      <Input label={t('f.w')} required type="number" inputMode="decimal" min={20} max={400} step="any" {...sizeBind(l, 'w')} />
+                      <Input label={t('f.h')} required type="number" inputMode="decimal" min={20} max={400} step="any" {...sizeBind(l, 'h')} />
+                      <Input label={t('f.d')} hint={t('f.optional')} type="number" inputMode="decimal" min={0} max={100} step="any" {...sizeBind(l, 'd')} />
                     </div>
                   </div>
                 ))}
@@ -139,7 +175,7 @@ export default function Checkout() {
               </fieldset>
               <input className="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" name="website" value={hp} onChange={e => setHp(e.target.value)} />
               <Msg kind="error">{err}</Msg>
-              <button className="btn btn--ink" disabled={busy}>{busy ? t('co.sending') : `${co('place')} · ${formatAMD(total, t.lang)}`}</button>
+              <button className="btn btn--ink" disabled={busy}>{busy ? t('co.sending') : `${co('place')} · ${formatAMD(due, t.lang)}`}</button>
             </form>
 
             <aside className="card-box summary">
@@ -154,6 +190,25 @@ export default function Checkout() {
                 ))}
               </ul>
               <div className="drawer__total"><span>{t('cart.total')}</span><Price value={total} /></div>
+              {gift ? (
+                <div className="cogift cogift--on">
+                  <div className="cogift__line">
+                    <span>{t('co.gift.line', { code: gift.code })} <button type="button" className="linkish" onClick={removeGift}>{t('co.gift.remove')}</button></span>
+                    <b>−{formatAMD(giftOff, t.lang)}</b>
+                  </div>
+                  {gift.balance > giftOff && <p className="small">{t('co.gift.left', { b: formatAMD(gift.balance - giftOff, t.lang) })}</p>}
+                  <div className="drawer__total cogift__due"><span>{t('co.gift.due')}</span><b>{formatAMD(due, t.lang)}</b></div>
+                </div>
+              ) : (
+                <form className="cogift" onSubmit={e => { e.preventDefault(); applyGift(giftIn); }}>
+                  <label className="inp__label" htmlFor="co-gift">{t('co.gift')}</label>
+                  <div className="cogift__row">
+                    <input id="co-gift" value={giftIn} onChange={e => setGiftIn(e.target.value)} placeholder="AW-XXXX-XXXX" autoComplete="off" autoCapitalize="characters" spellCheck="false" maxLength={20} />
+                    <button className="btn btn--line" disabled={giftBusy || !giftIn.trim()}>{giftBusy ? '…' : t('co.gift.apply')}</button>
+                  </div>
+                  <Msg kind="error">{giftErr}</Msg>
+                </form>
+              )}
             </aside>
           </div>}
       </div>

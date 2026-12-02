@@ -4,6 +4,7 @@ import { clientIp, config, esc, sendEmail, serviceClient } from './_lib.js';
 import { configCode, formatAMD, isPlate, mergePricing, normLevers, patternsFor, priceOf, sectionTypesFor, shapesFor } from '../src/lib/config.js';
 import { DECOR_SIZES } from '../src/data/seed.js';
 import { PREORDER } from '../src/lib/preorder.js';
+import { normGiftCode } from '../src/lib/gift.js';
 
 const VIA = { whatsapp: 'WhatsApp', telegram: 'Telegram', call: 'Phone call' };
 const MAX_ITEMS = 50, MAX_QTY = 20, RATE_WINDOW_MIN = 10, RATE_MAX = 5;
@@ -70,6 +71,8 @@ function orderEmail(order, colorsById) {
       <tr style="text-align:left;background:#FFF9F4"><th style="padding:8px">Item</th><th style="padding:8px">Qty</th><th style="padding:8px;text-align:right">Sum</th></tr>
       ${rows}
       <tr><td colspan="2" style="padding:12px 8px;text-align:right"><b>Total</b></td><td style="padding:12px 8px;text-align:right"><b>${esc(formatAMD(order.total, 'en'))}</b></td></tr>
+      ${order.gift_amount ? `<tr><td colspan="2" style="padding:4px 8px;text-align:right">Gift card <code>${esc(order.gift_code)}</code></td><td style="padding:4px 8px;text-align:right">−${esc(formatAMD(order.gift_amount, 'en'))}</td></tr>
+      <tr><td colspan="2" style="padding:8px;text-align:right"><b>To pay</b></td><td style="padding:8px;text-align:right"><b>${esc(formatAMD(order.total - order.gift_amount, 'en'))}</b></td></tr>` : ''}
     </table>
     ${link}
   </div>`;
@@ -137,7 +140,18 @@ export default async function handler(req, res) {
     });
     const total = lines.reduce((n, l) => n + l.price * l.qty, 0);
 
-    const row = { ...customer, lang, items: lines, total, user_id: userId, ip };
+    // Gift card: take up to the order total off its balance (locked, so two orders can't spend it twice).
+    let gift = null;
+    if (b.giftCode) {
+      const code = normGiftCode(b.giftCode);
+      const { data, error: gErr } = code ? await db.rpc('redeem_gift_card', { p_code: code, p_max: total }) : { data: [] };
+      if (gErr) { console.error('[awora] gift redeem failed', gErr); throw new Bad('Gift cards cannot be used right now. Remove the code to place the order, and we will add it by hand.'); }
+      if (!data?.length) throw new Bad("This gift card code doesn't work: it may be wrong, used up or expired.");
+      gift = { code: data[0].code, amount: data[0].applied };
+    }
+    const giftCols = gift ? { gift_code: gift.code, gift_amount: gift.amount } : {};
+
+    const row = { ...customer, lang, items: lines, total, user_id: userId, ip, ...giftCols };
     let { data: order, error } = await db.from('orders').insert(row).select('*').single();
     // Database not migrated yet (no orders.contact_via column): keep the choice in the note instead.
     if (error && /contact_via/.test(error.message)) {
@@ -145,7 +159,10 @@ export default async function handler(req, res) {
       const via = `Contact via: ${VIA[contact_via]}`;
       ({ data: order, error } = await db.from('orders').insert({ ...rest, note: rest.note ? `${via}\n${rest.note}` : via }).select('*').single());
     }
-    if (error) throw new Error(error.message);
+    if (error) {
+      if (gift) await db.rpc('refund_gift_card', { p_code: gift.code, p_amount: gift.amount }); // the order didn't save: give the balance back
+      throw new Error(error.message);
+    }
 
     // Keep the signed-in customer's details for next time.
     if (userId) {
@@ -155,7 +172,7 @@ export default async function handler(req, res) {
     try {
       await sendEmail({
         to: config.notify(),
-        subject: `Awora ${PREORDER.on ? 'pre-order' : 'order'} #${order.number} — ${customer.name}, ${formatAMD(total, 'en')}`,
+        subject: `Awora ${PREORDER.on ? 'pre-order' : 'order'} #${order.number} — ${customer.name}, ${formatAMD(total - (gift?.amount || 0), 'en')}${gift ? ' after gift card' : ''}`,
         html: orderEmail(order, colorsById),
         replyTo: customer.email
       });
@@ -163,7 +180,7 @@ export default async function handler(req, res) {
       console.error('[awora] order email failed', order.number, e); // the order is saved; it shows in /admin anyway
     }
 
-    return res.status(200).json({ ok: true, number: order.number, total });
+    return res.status(200).json({ ok: true, number: order.number, total, giftAmount: gift?.amount || 0 });
   } catch (e) {
     if (e instanceof Bad) return res.status(e.status).json({ error: e.message });
     console.error('[awora] order failed', e);

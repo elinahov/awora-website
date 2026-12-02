@@ -150,3 +150,52 @@ alter table public.colors add column if not exists available boolean not null de
 
 -- Migration (safe to re-run): a collection's color is a brand swatch token (CSS var name), not a filament color id.
 alter table public.collections drop constraint if exists collections_color_fkey;
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- Gift cards (safe to re-run). Issued in /admin/gifts; the recipient opens /:lang/gift?code=…;
+-- the code is redeemed at checkout by /api/order (service role) through redeem_gift_card().
+create table if not exists public.gift_cards (
+  id uuid primary key default gen_random_uuid(),
+  code text not null unique,                 -- AW-XXXX-XXXX, upper case
+  amount int not null check (amount > 0),    -- original value, AMD
+  balance int not null check (balance >= 0), -- what is left, AMD
+  to_name text, to_email text, from_name text, message text,
+  lang text not null default 'hy' check (lang in ('hy', 'en')),
+  status text not null default 'active' check (status in ('active', 'void')),
+  expires_at date,                           -- last day it can be used; null = no end date
+  sent_at timestamptz,
+  admin_note text,
+  created_at timestamptz not null default now()
+);
+alter table public.gift_cards enable row level security;
+drop policy if exists "admin all gift cards" on public.gift_cards;
+-- Admins only. Customers never read the table: /api/gift returns one card's public fields by its code.
+create policy "admin all gift cards" on public.gift_cards for all using (public.is_admin()) with check (public.is_admin());
+
+alter table public.orders add column if not exists gift_code text;
+alter table public.orders add column if not exists gift_amount int not null default 0; -- taken off `total`; the customer pays total - gift_amount
+
+-- Takes up to p_max off a card in one locked step. Returns no row when the code can't be used.
+create or replace function public.redeem_gift_card(p_code text, p_max int)
+returns table (code text, applied int, balance int)
+language plpgsql security definer set search_path = public as $$
+declare g public.gift_cards;
+begin
+  select * into g from public.gift_cards where gift_cards.code = upper(trim(p_code)) for update;
+  if not found or g.status <> 'active' or g.balance <= 0 or (g.expires_at is not null and g.expires_at < current_date) then return; end if;
+  applied := least(g.balance, greatest(p_max, 0));
+  update public.gift_cards set balance = g.balance - applied where id = g.id;
+  code := g.code; balance := g.balance - applied;
+  return next;
+end $$;
+
+-- Gives an amount back (the order failed to save).
+create or replace function public.refund_gift_card(p_code text, p_amount int) returns void
+language sql security definer set search_path = public as $$
+  update public.gift_cards set balance = least(amount, balance + greatest(p_amount, 0)) where code = upper(trim(p_code));
+$$;
+
+revoke execute on function public.redeem_gift_card(text, int) from public, anon, authenticated;
+revoke execute on function public.refund_gift_card(text, int) from public, anon, authenticated;
+grant execute on function public.redeem_gift_card(text, int) to service_role;
+grant execute on function public.refund_gift_card(text, int) to service_role;

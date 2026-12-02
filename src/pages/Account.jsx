@@ -105,7 +105,7 @@ function MyOrders() {
   const { user } = useAuth();
   const [orders, setOrders] = useState(null);
   useEffect(() => {
-    supabase.from('orders').select('id, number, created_at, items, total, status').eq('user_id', user.id).order('created_at', { ascending: false })
+    supabase.from('orders').select('*').eq('user_id', user.id).order('created_at', { ascending: false })
       .then(({ data }) => setOrders(data || []));
   }, [user.id]);
   return (
@@ -119,7 +119,7 @@ function MyOrders() {
                 <b>#{o.number}</b>
                 <span>{new Date(o.created_at).toLocaleDateString(t.lang === 'hy' ? 'hy-AM' : 'en-GB')}</span>
                 <span>{t('acc.items', { n: o.items.reduce((n, i) => n + i.qty, 0) })}</span>
-                <span>{formatAMD(o.total, t.lang)}</span>
+                <span>{formatAMD(o.total - (o.gift_amount || 0), t.lang)}</span>
                 <span className={`status status--${o.status}`}>{t(`st.${o.status}`)}</span>
               </li>
             ))}

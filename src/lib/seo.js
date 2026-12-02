@@ -8,7 +8,7 @@ import { COLORS, COVER_SHAPES, PATTERNS } from '../data/seed.js';
 
 export const OG_IMAGE = `${SITE_URL}/brand/Awora_Profile.png`;
 const LOCALE = { hy: 'hy_AM', en: 'en_US' };
-const PRIVATE = ['account', 'checkout', 'admin'];
+const PRIVATE = ['account', 'checkout', 'admin', 'gift'];
 
 const t = (lang, key, vars = {}) => Object.entries(vars).reduce((s, [k, v]) => s.replace(`{${k}}`, v), translate(lang, key));
 const pick = (obj, lang) => (obj && (obj[lang] || obj.en)) || '';

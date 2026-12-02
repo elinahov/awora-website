@@ -89,6 +89,11 @@ export default function OrderDetail() {
           ))}
         </ul>
         <div className="drawer__total"><span>Total</span><b>{formatAMD(o.total, 'en')}</b></div>
+        {o.gift_amount > 0 && <>
+          <div className="drawer__total"><span>Gift card <Link className="linkish" to="../gifts"><code>{o.gift_code}</code></Link></span><span>−{formatAMD(o.gift_amount, 'en')}</span></div>
+          <div className="drawer__total"><span><b>To pay</b></span><b>{formatAMD(o.total - o.gift_amount, 'en')}</b></div>
+          <p className="small">Cancelling this order doesn't refund the card by itself: raise its balance in Gift cards.</p>
+        </>}
       </div>
     </div>
   );

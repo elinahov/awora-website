@@ -1,8 +1,12 @@
-// Runs the Node-style /api/order handler on Cloudflare (Workers or Pages Functions).
+// Runs the Node-style /api/* handlers on Cloudflare (Workers or Pages Functions).
 // Dashboard variables arrive on `env`; they're copied onto process.env, which api/_lib.js reads.
 import orderHandler from './order.js';
+import giftHandler from './gift.js';
 
-export async function handleOrder(request, env) {
+export const handleOrder = (request, env) => handleApi(request, env, orderHandler);
+export const handleGift = (request, env) => handleApi(request, env, giftHandler);
+
+async function handleApi(request, env, handler) {
   const pe = (globalThis.process ??= { env: {} });
   pe.env ??= {};
   for (const [k, v] of Object.entries(env || {})) if (typeof v === 'string') pe.env[k] = v;
@@ -27,6 +31,6 @@ export async function handleOrder(request, env) {
     end(text) { payload = text ?? ''; return res; }
   };
 
-  await orderHandler(req, res);
+  await handler(req, res);
   return new Response(payload, { status, headers: out });
 }

@@ -14,6 +14,7 @@ import NotFound from './pages/NotFound.jsx';
 import Account from './pages/Account.jsx';
 import ResetPassword from './pages/ResetPassword.jsx';
 import Checkout from './pages/Checkout.jsx';
+import Gift from './pages/Gift.jsx';
 import AdminLayout from './pages/admin/AdminLayout.jsx';
 import Orders from './pages/admin/Orders.jsx';
 import OrderDetail from './pages/admin/OrderDetail.jsx';
@@ -22,6 +23,7 @@ import ProductEdit from './pages/admin/ProductEdit.jsx';
 import Collections from './pages/admin/Collections.jsx';
 import Palette from './pages/admin/Palette.jsx';
 import Prices from './pages/admin/Prices.jsx';
+import GiftCards from './pages/admin/GiftCards.jsx';
 import { useMagnet } from './lib/motion.js';
 
 function LangLayout() {
@@ -61,6 +63,7 @@ export default function App() {
         <Route path="account" element={<Account />} />
         <Route path="account/reset" element={<ResetPassword />} />
         <Route path="checkout" element={<Checkout />} />
+        <Route path="gift" element={<Gift />} />
         <Route path="admin" element={<AdminLayout />}>
           <Route index element={<Navigate to="orders" replace />} />
           <Route path="orders" element={<Orders />} />
@@ -70,6 +73,7 @@ export default function App() {
           <Route path="collections" element={<Collections />} />
           <Route path="palette" element={<Palette />} />
           <Route path="prices" element={<Prices />} />
+          <Route path="gifts" element={<GiftCards />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Route>

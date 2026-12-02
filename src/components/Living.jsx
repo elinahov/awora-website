@@ -10,7 +10,7 @@ import { clamp, isMobile, reducedMotion } from '../lib/motion.js';
 const C = { mulberry: '#641C35', persimmon: '#526B9B', petal: '#DDA9AE', periwinkle: '#A9B5CD', ivory: '#FFF9F4', butter: '#B9C6A2', mint: '#D5DCC6', lilac: '#E9CFCF' };
 
 // each object is drawn in a 100x100 box from a main color (a) and a second color (b)
-const OBJECTS = {
+export const OBJECTS = {
   balloon: (a, b) => `<path d="M50 70c-2 8 6 12 2 18s-6 8-2 12" fill="none" stroke="${C.mulberry}" stroke-width="1.6" stroke-linecap="round"/>
     <path d="M46 71h8l-4-6z" fill="${a}"/><ellipse cx="50" cy="38" rx="25" ry="30" fill="${a}"/>
     <ellipse cx="40" cy="26" rx="5" ry="8" fill="${C.ivory}" opacity=".55" transform="rotate(-24 40 26)"/>`,
@@ -32,7 +32,7 @@ const OBJECTS = {
 };
 // color pairs that read well on linen
 const PAIRS = [[C.persimmon, C.butter], [C.periwinkle, C.petal], [C.petal, C.persimmon], [C.butter, C.persimmon], [C.lilac, C.mint], [C.mint, C.periwinkle]];
-const draw = (kind, [a, b]) => `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" class="obj obj--${kind}">${OBJECTS[kind](a, b)}</svg>`;
+export const draw = (kind, [a, b]) => `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid meet" class="obj obj--${kind}">${OBJECTS[kind](a, b)}</svg>`;
 
 export const HOME_FLIGHTS = [
   { anchor: '#hero', obj: 'balloon', pair: [C.persimmon], w: 110, pts: [[.38, -8, 78], [.55, 8, 56], [.75, 5, 30], [.98, -10, 4]] },

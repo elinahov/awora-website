@@ -69,7 +69,7 @@ ${groups.flatMap(rest => ['hy', 'en'].map(l => `  <url>
 write('sitemap.xml', sitemap);
 
 // 4. robots.txt: everyone (search engines and AI assistants) may read the public pages
-const rules = 'Allow: /\nDisallow: /*/admin\nDisallow: /*/checkout\nDisallow: /*/account\nDisallow: /api/\n';
+const rules = 'Allow: /\nDisallow: /*/admin\nDisallow: /*/checkout\nDisallow: /*/account\nDisallow: /*/gift\nDisallow: /api/\n';
 const bots = ['*', 'Googlebot', 'Bingbot', 'GPTBot', 'OAI-SearchBot', 'ChatGPT-User', 'ClaudeBot', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User', 'Google-Extended', 'Applebot-Extended', 'YandexBot'];
 write('robots.txt', bots.map(b => `User-agent: ${b}\n${rules}`).join('\n') + `\nSitemap: ${SITE_URL}/sitemap.xml\n`);
 

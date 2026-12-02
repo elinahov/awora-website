@@ -24,9 +24,19 @@ export function clientIp(req) {
   return (Array.isArray(fwd) ? fwd[0] : fwd || '').split(',')[0].trim() || req.socket?.remoteAddress || '';
 }
 
+// True when the request carries the session token of a user listed in `admins`.
+export async function isAdminRequest(db, req) {
+  const auth = req.headers.authorization || '';
+  if (!auth.startsWith('Bearer ')) return false;
+  const { data } = await db.auth.getUser(auth.slice(7));
+  if (!data?.user) return false;
+  const { data: row } = await db.from('admins').select('user_id').eq('user_id', data.user.id).maybeSingle();
+  return !!row;
+}
+
 export async function sendEmail({ to, subject, html, replyTo }) {
   const key = config.resendKey();
-  if (!key) { console.warn('[awora] RESEND_API_KEY not set, order email skipped'); return { skipped: true }; }
+  if (!key) { console.warn('[awora] RESEND_API_KEY not set, email skipped'); return { skipped: true }; }
   const r = await fetch('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
