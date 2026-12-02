@@ -8,30 +8,38 @@ import { formatAMD } from '../lib/config.js';
 import { clamp, isMobile, lerp, reducedMotion, useReveal } from '../lib/motion.js';
 import { contactLinks } from '../site.js';
 import ProductPreview from '../components/ProductPreview.jsx';
+import { designName } from '../lib/design.js';
 import ProductCard from '../components/ProductCard.jsx';
 import Living, { HOME_FLIGHTS } from '../components/Living.jsx';
 import { AWMark } from '../components/Logo.jsx';
 import { ArcBadge, Count, HalfMoons, Ribbons, Sticker } from '../components/Decor.jsx';
 import { PreorderBanner } from '../components/Preorder.jsx';
 
-const HERO_SLUGS = ['clover-duo', 'cloud-switch', 'dotty-socket', 'flower-switch', 'wavy-trio', 'wave-switch']; // switch & socket covers only
 const WALK_PRODUCT = 'clover-duo';
 
-/* ---------- hero tile: one product cycling through three color pairs ---------- */
-function HeroTile({ product, i, comboIds }) {
+/* Hero pieces: five fixed designs that orbit the headline. Each opens the configurator with
+   that exact design (via the query string) on a cover product, which only lends its name/page. */
+const plateCfg = (shape, pattern, colors, sections, slots, levers = []) =>
+  ({ kind: 'cover', shape, pattern, colors, sections, slots: Array.from({ length: 4 }, (_, i) => slots[i] || slots[slots.length - 1]), levers: normLevers(levers), orientation: 'h' });
+const HERO_DESIGNS = [
+  { slug: 'cloud-switch', realistic: true, cfg: plateCfg('square', 'halves', { base: 'sand', pattern: 'black', accent: 'sand' }, 1, ['k1']) },
+  { slug: 'cloud-switch', realistic: false, cfg: plateCfg('cloud', 'grid', { base: 'navy', pattern: 'yellow', accent: 'yellow' }, 1, ['k1']) },
+  { slug: 'dotty-socket', realistic: true, cfg: plateCfg('wavy', 'checks', { base: 'yellow', pattern: 'green', accent: 'white' }, 2, ['socket', 'k1'], [[], ['flower']]) },
+  { slug: 'flower-switch', realistic: true, cfg: plateCfg('flower', 'edge', { base: 'sunflower', pattern: 'white', accent: 'white' }, 1, ['k1'], [['circle']]) },
+  { slug: 'cloud-switch', realistic: true, cfg: plateCfg('square', 'confetti', { base: 'misty', pattern: 'yellow', accent: 'yellow' }, 1, ['k1']) }
+];
+
+/* ---------- hero tile: one fixed design ---------- */
+function HeroTile({ design, product, i }) {
   const t = useT();
   const { combos } = useCatalog();
-  const [on, setOn] = useState(0);
-  useEffect(() => {
-    if (reducedMotion()) return;
-    let iv; const start = setTimeout(() => { iv = setInterval(() => setOn(n => (n + 1) % comboIds.length), 4200); }, 1200 + i * 650);
-    return () => { clearTimeout(start); clearInterval(iv); };
-  }, [comboIds.length, i]);
+  const name = designName(design.cfg, product, combos, t);
+  const to = t.path(`/product/${product.slug}?${new URLSearchParams(configToQuery(design.cfg))}`);
   return (
-    <Link data-orbit to={t.path(`/product/${product.slug}`)} className={`tile t-${i}`} aria-label={`${t('hero.tile')}: ${t.pick(product.name)}`}>
+    <Link data-orbit to={to} className={`tile t-${i}`} aria-label={`${t('hero.tile')}: ${name}`}>
       <div className="tile__in">
-        {comboIds.map((c, k) => <ProductPreview key={c} className={`tile__img${k === on ? ' on' : ''}`} config={initialConfig(product, combos, c)} />)}
-        <span className="tile__label">{t.pick(product.name)} <span aria-hidden="true">↗</span></span>
+        <ProductPreview className="tile__img on" config={design.cfg} title={name} realistic={design.realistic} />
+        <span className="tile__label">{name} <span aria-hidden="true">↗</span></span>
       </div>
     </Link>
   );
@@ -60,7 +68,7 @@ function Hero() {
   const t = useT();
   const { products, combos, pricing } = useCatalog();
   const heroRef = useRef(null), copyRef = useRef(null);
-  const tiles = HERO_SLUGS.map(s => products.find(p => p.slug === s)).filter(Boolean);
+  const tiles = HERO_DESIGNS.map(d => ({ ...d, product: products.find(p => p.slug === d.slug) })).filter(d => d.product);
   const [loaded, setLoaded] = useState(false);
   useEffect(() => { const r = requestAnimationFrame(() => setLoaded(true)); return () => cancelAnimationFrame(r); }, []);
 
@@ -117,16 +125,12 @@ function Hero() {
     return () => { cancelAnimationFrame(raf); ro.disconnect(); removeEventListener('mousemove', onMove); };
   }, [tiles.length]);
 
-  // Pairs with a colored base only: white-based ones (classic, ink) vanish on the page background.
-  const comboSets = [['poppy', 'night', 'garden'], ['sunny', 'sea', 'wine'], ['garden', 'wine', 'sea'],
-    ['wine', 'mist', 'sunny'], ['sunny', 'poppy', 'night'], ['sea', 'poppy', 'mist']];
-
   return (
     <section className={`hero${loaded ? ' loaded' : ''}`} id="hero" ref={heroRef} aria-labelledby="hero-title">
       <Ribbons set="hero" className="hero__ribbons" par="0.15" />
       <HalfMoons className="hero__moons" color="mint" />
       <div className="hero__tiles">
-        {tiles.map((p, i) => <HeroTile key={p.slug} product={p} i={i} comboIds={comboSets[i].filter(c => combos.some(x => x.id === c))} />)}
+        {tiles.map((d, i) => <HeroTile key={i} design={d} product={d.product} i={i} />)}
       </div>
       <div data-orbit className="seal" aria-hidden="true">
         <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="58" className="seal__disc" />
