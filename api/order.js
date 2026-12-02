@@ -2,7 +2,7 @@
 // with the service role and emails the shop (ORDER_NOTIFY_EMAIL, default eleenehovak@gmail.com).
 import { clientIp, config, esc, sendEmail, serviceClient } from './_lib.js';
 import { configCode, formatAMD, isPlate, mergePricing, normLevers, patternsFor, priceOf, sectionTypesFor, shapesFor } from '../src/lib/config.js';
-import { DECOR_SIZES } from '../src/data/seed.js';
+import { DECOR_SIZES, MAX_SECTIONS } from '../src/data/seed.js';
 import { PREORDER } from '../src/lib/preorder.js';
 import { normGiftCode } from '../src/lib/gift.js';
 
@@ -30,7 +30,7 @@ function cleanConfig(raw, product, colorIds) {
   const colors = { base: pick(c.base, colorIds, 'color'), pattern: pick(c.pattern, colorIds, 'color'), accent: pick(c.accent, colorIds, 'color') };
   const pattern = pick(raw.pattern, ids(patternsFor(product.kind)), 'pattern');
   if (isPlate(product.kind)) {
-    const sections = pick(Number(raw.sections), [1, 2, 3, 4], 'sections');
+    const sections = pick(Number(raw.sections), [1, 2, 3, 4].filter(n => n <= MAX_SECTIONS), 'sections');
     const slotIds = ids(sectionTypesFor(product.kind));
     const slots = Array.from({ length: 4 }, (_, i) => slotIds.includes(raw.slots?.[i]) ? raw.slots[i] : 'k1');
     for (let i = 0; i < sections; i++) pick(raw.slots?.[i], slotIds, 'section');

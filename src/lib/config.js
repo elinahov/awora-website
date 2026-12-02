@@ -9,6 +9,9 @@ export const patternsFor = kind => kind === 'outline' ? OUTLINE_PATTERNS : kind 
 // Every pattern id across product kinds (one shared surcharge table).
 export const ALL_PATTERNS = [...PATTERNS, ...OUTLINE_PATTERNS.filter(o => !PATTERNS.some(p => p.id === o.id))];
 
+// Complex patterns carry the shared surcharge (pricing.complexPattern) on top of their own price.
+export const isComplexPattern = id => !!ALL_PATTERNS.find(p => p.id === id)?.complex;
+
 const KEY_SLOTS = ['k1', 'k2', 'k3'];
 // Number of switch keys (levers) in a section type: k1 → 1, k2 → 2, k3 → 3, socket/blank → 0.
 export const keysIn = slot => KEY_SLOTS.includes(slot) ? +slot.slice(1) : 0;
@@ -80,6 +83,7 @@ export function pricingFromSeed() {
     coverFirst: COVER_PRICING.firstSection,
     coverExtra: COVER_PRICING.extraSection,
     lever: COVER_PRICING.lever,
+    complexPattern: COVER_PRICING.complexPattern,
     shapes: map(COVER_SHAPES),
     patterns: map(ALL_PATTERNS),
     sizes: Object.fromEntries(Object.entries(DECOR_SIZES).map(([k, list]) => [k, map(list)])),
@@ -97,6 +101,7 @@ export function mergePricing(p) {
     coverFirst: p.coverFirst ?? s.coverFirst,
     coverExtra: p.coverExtra ?? s.coverExtra,
     lever: p.lever ?? s.lever,
+    complexPattern: p.complexPattern ?? s.complexPattern,
     shapes: { ...s.shapes, ...p.shapes },
     patterns: { ...s.patterns, ...p.patterns },
     sizes: Object.fromEntries(Object.keys(s.sizes).map(k => [k, { ...s.sizes[k], ...p.sizes?.[k] }])),
@@ -110,7 +115,7 @@ export function mergePricing(p) {
 
 export function priceOf(cfg, pricing = SEED_PRICING) {
   const n = v => Number(v) || 0;
-  const pat = n(pricing.patterns?.[cfg.pattern]);
+  const pat = n(pricing.patterns?.[cfg.pattern]) + (isComplexPattern(cfg.pattern) ? n(pricing.complexPattern ?? SEED_PRICING.complexPattern) : 0);
   if (cfg.kind === 'cover') {
     return n(pricing.coverFirst) + (cfg.sections - 1) * n(pricing.coverExtra) + n(pricing.shapes?.[cfg.shape]) + pat +
       activeToppers(cfg).length * n(pricing.lever);

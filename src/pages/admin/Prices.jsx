@@ -48,8 +48,10 @@ export default function Prices() {
         </div>
         <div className="card-box">
           <h3>Pattern surcharge</h3>
-          <p className="small">Applies to covers, outline frames and objects.</p>
-          {ALL_PATTERNS.map(s => <Num key={s.id} label={PATTERNS.some(x => x.id === s.id) ? s.name.en : `${s.name.en} (covers & outline frames)`} value={p.patterns[s.id]} onChange={v => upd(x => { x.patterns[s.id] = v; return x; })} />)}
+          <p className="small">Applies to covers, outline frames and objects. Complex patterns get the complex surcharge plus their own price.</p>
+          <Num label="Complex pattern surcharge" value={p.complexPattern} onChange={v => upd(x => { x.complexPattern = v; return x; })} />
+          <h4>Per pattern</h4>
+          {ALL_PATTERNS.map(s => <Num key={s.id} label={`${s.name.en}${s.complex ? ' · complex' : ''}${PATTERNS.some(x => x.id === s.id) ? '' : ' (covers & outline frames)'}`} value={p.patterns[s.id]} onChange={v => upd(x => { x.patterns[s.id] = v; return x; })} />)}
         </div>
         <div className="card-box">
           <h3>Objects by size</h3>

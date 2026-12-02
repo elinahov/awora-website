@@ -50,20 +50,22 @@ export const SECTION_TYPES = [
   { id: 'blank', name: { en: 'Blank', hy: 'Դատարկ' } }
 ];
 
+/* Simple patterns (plain, edge line, grid = thin lines) cost nothing extra. Patterns with `complex: true`
+   add one shared surcharge, COVER_PRICING.complexPattern (admin: settings.pricing.complexPattern). */
 export const PATTERNS = [
   { id: 'plain', name: { en: 'Plain', hy: 'Միագույն' }, price: 0 },
-  { id: 'waves', name: { en: 'Waves', hy: 'Ալիքներ' }, price: 0 },
-  { id: 'flowers', name: { en: 'Flowers', hy: 'Ծաղիկներ' }, price: 0 },
+  { id: 'waves', name: { en: 'Waves', hy: 'Ալիքներ' }, price: 0, complex: true },
+  { id: 'flowers', name: { en: 'Flowers', hy: 'Ծաղիկներ' }, price: 0, complex: true },
   { id: 'grid', name: { en: 'Grid', hy: 'Ցանց' }, price: 0 },
-  { id: 'stripes', name: { en: 'Stripes', hy: 'Գծեր' }, price: 0 },
-  { id: 'dots', name: { en: 'Dots', hy: 'Կետեր' }, price: 0 },
-  { id: 'checks', name: { en: 'Checks', hy: 'Վանդակներ' }, price: 0 },
-  { id: 'sparkles', name: { en: 'Sparkles', hy: 'Փայլեր' }, price: 0 },
-  { id: 'blobs', name: { en: 'Blobs', hy: 'Բծեր' }, price: 0 },
-  { id: 'halves', name: { en: 'Half circles', hy: 'Կիսաշրջաններ' }, price: 0 },
-  { id: 'cherries', name: { en: 'Cherries', hy: 'Բալեր' }, price: 0 },
-  { id: 'tiles', name: { en: 'Retro tiles', hy: 'Ռետրո սալիկներ' }, price: 0 },
-  { id: 'confetti', name: { en: 'Confetti', hy: 'Կոնֆետի' }, price: 0 }
+  { id: 'stripes', name: { en: 'Stripes', hy: 'Գծեր' }, price: 0, complex: true },
+  { id: 'dots', name: { en: 'Dots', hy: 'Կետեր' }, price: 0, complex: true },
+  { id: 'checks', name: { en: 'Checks', hy: 'Վանդակներ' }, price: 0, complex: true },
+  { id: 'sparkles', name: { en: 'Sparkles', hy: 'Փայլեր' }, price: 0, complex: true },
+  { id: 'blobs', name: { en: 'Blobs', hy: 'Բծեր' }, price: 0, complex: true },
+  { id: 'halves', name: { en: 'Half circles', hy: 'Կիսաշրջաններ' }, price: 0, complex: true },
+  { id: 'cherries', name: { en: 'Cherries', hy: 'Բալեր' }, price: 0, complex: true },
+  { id: 'tiles', name: { en: 'Retro tiles', hy: 'Ռետրո սալիկներ' }, price: 0, complex: true },
+  { id: 'confetti', name: { en: 'Confetti', hy: 'Կոնֆետի' }, price: 0, complex: true }
 ];
 
 // Decor objects: each kind has its own shape and size options.
@@ -99,7 +101,11 @@ export const DECOR_SIZES = {
   ]
 };
 
-export const COVER_PRICING = { firstSection: 4900, extraSection: 2900, lever: 500 };
+// Covers and outline frames can be ordered with up to this many sections for now. 3–4 show as "Soon";
+// raise it to 4 when the shop prints them (the configurator, cart button and /api/order all follow it).
+export const MAX_SECTIONS = 2;
+
+export const COVER_PRICING = { firstSection: 4900, extraSection: 2900, lever: 500, complexPattern: 1000 };
 
 /* Outline frames: only the sides of a cover, open in the middle, so the switch plate already on
    the wall shows through. The edge is layered (base / accent line / base), like a stacked print.

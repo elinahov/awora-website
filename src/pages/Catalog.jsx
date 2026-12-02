@@ -81,7 +81,7 @@ export default function Catalog() {
           <Chips tone="petal" className="filter--category" label={t('cat.category')} value={f.category} onChange={v => set('category', v)}
             options={[{ id: 'all', label: t('cat.all'), icon: Ico.all }, { id: 'cover', label: t('cat.covers'), icon: Ico.cover }, { id: 'outline', label: t('cat.outlines'), icon: Ico.outline }, ...(hasDecor ? [{ id: 'decor', label: t('cat.decor'), icon: Ico.decor }] : [])]} />
           {showCoverFilters && <Chips tone="butter" className="filter--sections" label={t('cat.sections')} value={f.sections} onChange={v => set('sections', v)}
-            options={[{ id: 'any', label: t('cat.any') }, ...['1', '2', '3', '4'].map(n => ({ id: n, label: n, icon: <Dots n={+n} /> }))]} />}
+            options={[{ id: 'any', label: t('cat.any') }, ...['1', '2'].map(n => ({ id: n, label: n, icon: <Dots n={+n} /> }))]} />}
           {showCoverFilters && <Chips tone="mint" className="filter--type" label={t('cat.type')} value={f.type} onChange={v => set('type', v)}
             options={[{ id: 'any', label: t('cat.any') }, { id: 'switch', label: t('cat.type.switch'), icon: Ico.switch }, { id: 'socket', label: t('cat.type.socket'), icon: Ico.socket }, { id: 'mixed', label: t('cat.type.mixed'), icon: Ico.mixed }]} />}
           <Chips tone="periwinkle" className="filter--collection" label={t('cat.collection')} value={f.collection} onChange={v => set('collection', v)}

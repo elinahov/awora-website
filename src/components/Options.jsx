@@ -6,8 +6,8 @@ export function Opts({ value, options, onChange, label, className = '' }) {
   return (
     <div className={`opts ${className}`} role="radiogroup" aria-label={label}>
       {options.map(o => (
-        <button type="button" key={o.id} role="radio" aria-checked={value === o.id} className={`opt${value === o.id ? ' on' : ''}`} onClick={() => onChange(o.id)}>
-          {o.icon}{o.label && <span>{o.label}</span>}
+        <button type="button" key={o.id} role="radio" aria-checked={value === o.id} disabled={o.disabled} className={`opt${value === o.id ? ' on' : ''}${o.disabled ? ' opt--off' : ''}`} onClick={() => onChange(o.id)}>
+          {o.icon}{o.label && <span>{o.label}</span>}{o.badge && <small className="opt__badge">{o.badge}</small>}
         </button>
       ))}
     </div>

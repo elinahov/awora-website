@@ -4,7 +4,7 @@ import { useT } from '../i18n.jsx';
 import { isAvailable, useCatalog } from '../lib/catalog.jsx';
 import { useCart } from '../cart.jsx';
 import { configCode, configFromQuery, configToQuery, formatAMD, initialConfig, isPlate, keysIn, normLevers, patternsFor, priceOf, sectionTypesFor, shapesFor } from '../lib/config.js';
-import { DECOR_SIZES, LEVER_SHAPES } from '../data/seed.js';
+import { DECOR_SIZES, LEVER_SHAPES, MAX_SECTIONS } from '../data/seed.js';
 import ProductPreview, { LeverIcon } from '../components/ProductPreview.jsx';
 import { Opts, Swatches } from '../components/Options.jsx';
 import Palette from '../components/Palette.jsx';
@@ -62,6 +62,7 @@ export default function Product() {
   const log = (option, value) => track('configurator_option', { option, value: String(value), product: product.slug, kind: cfg.kind });
   const setColor = (k, v) => setCfg(c => ({ ...c, colors: { ...c.colors, [k]: v } }));
   const price = priceOf(cfg, pricing), code = configCode(cfg);
+  const tooMany = isPlate(cfg.kind) && cfg.sections > MAX_SECTIONS; // 3–4 sections can't be ordered yet
   const custom = isCustomized(cfg, product, combos), title = designName(cfg, product, combos, t);
   const activeCombo = combos.find(c => c.base === cfg.colors.base && c.pattern === cfg.colors.pattern && c.accent === cfg.colors.accent);
   const hex = id => colors.find(c => c.id === id)?.hex;
@@ -69,6 +70,7 @@ export default function Product() {
   const decorMini = shape => <ProductPreview className="opt__icon" config={{ kind: cfg.kind, shape, pattern: 'plain', colors: cfg.colors }} />;
 
   const add = () => {
+    if (tooMany) return;
     cart.add({ slug: product.slug, config: cfg, code, price, qty });
     track('add_to_cart', { currency: 'AMD', value: price * qty, items: [{ item_id: product.slug, item_name: product.name?.en || product.slug, item_variant: code, item_category: product.category, price, quantity: qty }] });
     setAdded(true); setTimeout(() => setAdded(false), 1800);
@@ -98,10 +100,10 @@ export default function Product() {
               <ProductPreview config={cfg} className="stage__img" title={title} realistic />
             </div>
             <div className="combos">
-              <span className="field__label">{t('p.combos')}</span>
+              <span className="field__label">{t('p.combos')}{activeCombo && <span className="combos__current"> · {t.pick(activeCombo.name)}</span>}</span>
               <div className="combos__row palettes">
                 {combos.map(c => (
-                  <button key={c.id} className={`pal${activeCombo?.id === c.id ? ' on' : ''}`} aria-pressed={activeCombo?.id === c.id}
+                  <button key={c.id} className={`pal${activeCombo?.id === c.id ? ' on' : ''}`} aria-pressed={activeCombo?.id === c.id} aria-label={t.pick(c.name)} title={t.pick(c.name)}
                     onClick={() => { log('color_pair', c.id); set({ colors: { base: c.base, pattern: c.pattern, accent: c.accent } }); }}>
                     <Palette colors={[hex(c.base), hex(c.pattern), hex(c.accent)]} />
                     <span className="pal__name">{t.pick(c.name)}</span>
@@ -112,9 +114,11 @@ export default function Product() {
           </div>
 
           <div className="product__side">
-            <h1 className="h1 product__title">{title}</h1>
-            <p className="lede">{custom ? designLede(cfg, t) : t.pick(product.blurb)}</p>
-            {custom && <p className="small product__from">{t('p.design.from', { name: t.pick(product.name) })}</p>}
+            <div className="product__head">
+              <h1 className="h1 product__title">{title}</h1>
+              <p className="lede">{custom ? designLede(cfg, t) : t.pick(product.blurb)}</p>
+              {custom && <p className="small product__from">{t('p.design.from', { name: t.pick(product.name) })}</p>}
+            </div>
 
             <div className="panel">
               <div className="tabs" role="tablist">
@@ -124,7 +128,7 @@ export default function Product() {
               {tab === 'shape' && cover && <div className="tabpanel">
                 <div className="field"><Head icon="layers">{t('p.sections')}</Head>
                   <Opts className="opts--seg" label={t('p.sections')} value={cfg.sections} onChange={n => { log('sections', n); set({ sections: n }); }}
-                    options={[1, 2, 3, 4].map(n => ({ id: n, label: n === 1 ? t('p.section1') : t('p.sectionN', { n }) }))} /></div>
+                    options={[1, 2, 3, 4].map(n => ({ id: n, label: n === 1 ? t('p.section1') : t('p.sectionN', { n }), ...(n > MAX_SECTIONS ? { disabled: true, badge: t('p.soonShort') } : {}) }))} /></div>
                 <div className="field"><Head icon="shape">{t('p.shape')}</Head>
                   <Opts className="opts--tiles" label={t('p.shape')} value={cfg.shape} onChange={s => { log('shape', s); set({ shape: s }); }}
                     options={shapesFor(cfg.kind).map(s => ({ id: s.id, label: t.pick(s.name), icon: mini(s.id) }))} /></div>
@@ -149,8 +153,16 @@ export default function Product() {
 
               {tab === 'pattern' && <div className="tabpanel">
                 <div className="field"><Head icon="pattern">{t('p.pattern')}</Head>
-                  <Opts className="opts--tiles opts--grid4" label={t('p.pattern')} value={cfg.pattern} onChange={p => { log('pattern', p); set({ pattern: p }); }}
-                    options={patternsFor(cfg.kind).map(p => ({ id: p.id, label: t.pick(p.name), icon: <ProductPreview className="opt__icon" config={{ ...cfg, ...(cover ? { sections: 1, slots: ['blank'], shape: 'square' } : {}), pattern: p.id }} /> }))} /></div>
+                  {[false, true].map(complex => {
+                    const list = patternsFor(cfg.kind).filter(p => !!p.complex === complex);
+                    if (!list.length) return null;
+                    const label = complex ? t('p.patComplex', { price: formatAMD(pricing.complexPattern || 0, t.lang) }) : t('p.patSimple');
+                    return <div className="pat-group" key={String(complex)}>
+                      <span className="pat-group__label">{label}</span>
+                      <Opts className="opts--tiles opts--grid4" label={label} value={cfg.pattern} onChange={p => { log('pattern', p); set({ pattern: p }); }}
+                        options={list.map(p => ({ id: p.id, label: t.pick(p.name), icon: <ProductPreview className="opt__icon" config={{ ...cfg, ...(cover ? { sections: 1, slots: ['blank'], shape: 'square' } : {}), pattern: p.id }} /> }))} />
+                    </div>;
+                  })}</div>
               </div>}
 
               {tab === 'colors' && <div className="tabpanel">
@@ -182,8 +194,9 @@ export default function Product() {
                 <div className="qty qty--lg" aria-label={t('cart.qty')}>
                   <button onClick={() => setQty(q => Math.max(1, q - 1))} aria-label="−">−</button><span>{qty}</span><button onClick={() => setQty(q => q + 1)} aria-label="+">+</button>
                 </div>
-                <button className="btn btn--ink btn--wide" onClick={add}>{added ? t('p.added') : t('p.add')}</button>
+                <button className="btn btn--ink btn--wide" onClick={add} disabled={tooMany}>{tooMany ? t('p.sectionsSoon') : added ? t('p.added') : t('p.add')}</button>
               </div>
+              {tooMany && <p className="small">{t('p.sectionsSoonNote', { n: MAX_SECTIONS })}</p>}
               <div className="code"><span className="field__label">{t('p.code')}</span><code>{code}</code><button onClick={copy}>{copied ? t('p.copied') : t('p.copy')}</button></div>
               {cover && <p className="small">{t('p.measure')} <Link to={t.path('/guide')}>{t('p.measureLink')} →</Link></p>}
             </div>

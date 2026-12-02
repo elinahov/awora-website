@@ -234,7 +234,7 @@ h1, h2, h3, p { margin: 0; }
 }
 
 /* ---------------- colors ---------------- */
-.colors { background: var(--paper-2); }
+.colors { background: #F4F2EE; } /* light neutral stone: sets the palette apart from the manifesto's beige panel above */
 .colors__in { display: grid; grid-template-columns: 1fr 1.2fr; gap: clamp(32px, 6vw, 96px); align-items: center; }
 .swatches { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, 1fr); gap: 22px 16px; }
 .swatch { display: flex; flex-direction: column; gap: 10px; font-size: 14px; font-weight: 500; }
@@ -378,6 +378,10 @@ h1, h2, h3, p { margin: 0; }
 @media (max-width: 960px) {
   .product__grid { grid-template-columns: minmax(0, 1fr); }
   .product__stage { position: static; }
+  /* title and blurb above the picture, so the options follow the palettes directly */
+  .product__grid { row-gap: 0; }
+  .product__side { display: contents; }
+  .product__head { order: -1; margin-bottom: 18px; }
   .stage { border-radius: 24px; }
   .tab { font-size: 16px; }
   .opts--tiles { flex-wrap: wrap; }
@@ -395,6 +399,15 @@ h1, h2, h3, p { margin: 0; }
 .palette__dab { stroke: rgba(45, 58, 106, .2); stroke-width: .8; }
 .pal__name { font-size: 12px; line-height: 1.2; text-align: center; color: var(--ink-soft); }
 .pal.on .pal__name { color: var(--ink); font-weight: 700; }
+.combos__current { display: none; color: var(--ink); }
+/* phones: every ready palette on one line, names hidden (the chosen one is shown next to the label) */
+@media (max-width: 600px) {
+  .palettes { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 2px; }
+  .pal { padding: 4px 1px; border-radius: 12px; }
+  .pal .palette { width: 100%; max-width: 44px; height: auto; }
+  .pal__name { display: none; }
+  .combos__current { display: inline; }
+}
 
 /* ---- configurator panel (numbered tabs, icon headings, segmented controls) ---- */
 .panel { background: var(--paper); border: 1.5px solid var(--line); border-radius: 32px; padding: 6px clamp(16px, 2.4vw, 30px) 22px; }
@@ -412,10 +425,16 @@ h1, h2, h3, p { margin: 0; }
 .panel .opts--seg .opt + .opt::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 1.5px; background: var(--line); }
 .panel .opts--seg .opt.on::before, .panel .opts--seg .opt.on + .opt::before { display: none; }
 .panel .opts--seg .opt.on { background: var(--ink-tint); font-weight: 700; }
+.opt--off { cursor: not-allowed; opacity: .5; }
+.opt--off:hover { border-color: var(--line); }
+.panel .opts--seg .opt--off { flex-direction: column; gap: 0; line-height: 1.1; }
+.opt__badge { font-size: 10px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--persimmon); }
 .panel .opts--seg .opt:hover:not(.on) { background: rgba(228, 232, 243, .5); }
 .panel .opts--narrow { max-width: 380px; }
 .panel .opts--grid4 { display: grid; grid-template-columns: repeat(4, 1fr); }
 .panel .opts--grid4 .opt { flex: none; }
+.pat-group + .pat-group { margin-top: 18px; }
+.pat-group__label { display: block; font-size: 13px; font-weight: 700; color: var(--ink-soft); margin-bottom: 8px; }
 .orient { display: inline-flex; gap: 2px; }
 .orient i { width: 13px; height: 13px; border: 1.6px solid currentColor; border-radius: 3px; }
 .orient--v { flex-direction: column; }
