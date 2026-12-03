@@ -3,10 +3,25 @@ import { createClient } from '@supabase/supabase-js';
 
 const env = k => process.env[k] || '';
 
+// True for keys that can't bypass RLS: new-style publishable keys, or a legacy JWT whose role isn't service_role.
+function publicKey(key) {
+  if (key.startsWith('sb_publishable_')) return true;
+  const part = key.split('.')[1];
+  if (!part) return false;
+  try {
+    const json = atob(part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '='));
+    return JSON.parse(json).role !== 'service_role';
+  } catch { return false; }
+}
+
 export function serviceClient() {
   const url = env('SUPABASE_URL') || env('VITE_SUPABASE_URL');
   const key = env('SUPABASE_SERVICE_ROLE_KEY');
   if (!url || !key) return null;
+  if (publicKey(key)) {
+    console.error('[awora] SUPABASE_SERVICE_ROLE_KEY holds the public (anon/publishable) key; set it to the service_role / secret key');
+    return null;
+  }
   return createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
 }
 
