@@ -4,7 +4,7 @@
    A cover with n sections is drawn in a horizontal l × s frame: s = CELL + 2M,
    l = n·CELL + 2M, and section i is centred at x = M + CELL·(i + .5), y = s / 2.
    Every outline is smooth: lobes are circle arcs joined by small concave fillets,
-   and the wavy edge is a sine offset traced with a smooth spline. */
+   and the wavy edge is a sine offset (with round arc corners) traced with a smooth spline. */
 
 // Real sizes: a one-section cover sits on an 87 mm square frame (confirmed by the owner for
 // Armenian square plates; the first Cloud STL used 90 mm, with a 106.2 mm outline, 2 mm face,
@@ -123,13 +123,26 @@ export function plate(shape, l, s) {
       return ring([...row(x0, x1, c - m, k, R), [x1, c, R], ...row(x1, x0, c + m, k, R), [x0, c, R]], s * .03);
     }
     case 'flower': return ring(petals(l, s), s * .022); // round petals on a circle or a pill
-    case 'wavy': { // small even waves all round a rounded rectangle
-      const amp = s * .019, { per, at } = rrect(0, 0, l, s, s * .07);
-      const waves = Math.round(per / (s * .135)), N = waves * 8;
-      return smoothClosed(Array.from({ length: N }, (_, i) => {
-        const [x, y, nx, ny] = at(i * per / N), o = amp * Math.cos(2 * Math.PI * i / 8);
-        return [x + nx * o, y + ny * o];
-      }));
+    case 'wavy': { /* small even waves all round. Each corner is one round crest, a little wider than the others (a quarter circle of
+         radius r + amp about the corner's centre); every side holds a whole number of waves that start
+         and end on a crest, so they flow straight out of the corner arcs with no half-bumps. */
+      const amp = s * .019, r = s * .02, R = r + amp, STEP = 16, pts = [];
+      const sides = [ // [start, direction, outward normal, length, next corner's centre, its start angle]
+        [[r, 0], [1, 0], [0, -1], l - 2 * r, [l - r, r], -Math.PI / 2],
+        [[l, r], [0, 1], [1, 0], s - 2 * r, [l - r, s - r], 0],
+        [[l - r, s], [-1, 0], [0, 1], l - 2 * r, [r, s - r], Math.PI / 2],
+        [[0, s - r], [0, -1], [-1, 0], s - 2 * r, [r, r], Math.PI]
+      ];
+      for (const [[x0, y0], [dx, dy], [nx, ny], len, [cx, cy], a0] of sides) {
+        const k = Math.max(1, Math.round(len / (s * .135))), N = k * STEP;
+        for (let j = 0; j < N; j++) {
+          const u = j * len / N, o = amp * Math.cos(2 * Math.PI * j / STEP);
+          pts.push([x0 + dx * u + nx * o, y0 + dy * u + ny * o]);
+        }
+        const K = Math.max(2, Math.round(Math.PI / 2 * R / (len / N)));
+        for (let j = 0; j < K; j++) { const a = a0 + Math.PI / 2 * j / K; pts.push([cx + R * Math.cos(a), cy + R * Math.sin(a)]); }
+      }
+      return smoothClosed(pts);
     }
     default: return `M0 0H${l}V${s}H0Z`; // square
   }
