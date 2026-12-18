@@ -1077,8 +1077,7 @@ h1, h2, h3, p { margin: 0; }
 .gift:not(.gift--s0) .env__ribbon { transform: scaleY(0); opacity: 0; }
 .env__seal { z-index: 5; }
 
-/* Christmas pricelist (/:lang/christmas): PDF pages as images + download */
+/* Christmas pricelist (/:lang/christmas): pricelist pages as images */
 .xmas__head { max-width: 40em; }
-.xmas__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 24px; }
 .xmas__pages { display: grid; gap: clamp(16px, 3vw, 32px); max-width: 680px; margin: 0 auto; }
 .xmas__page { display: block; width: 100%; height: auto; border-radius: 20px; background: var(--ivory); }

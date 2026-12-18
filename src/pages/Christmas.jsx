@@ -1,9 +1,7 @@
 import { useT } from '../i18n.jsx';
 import { useReveal } from '../lib/motion.js';
 
-// Christmas 2027 pricelist: the PDF's pages as images (readable on every phone), plus the PDF to download.
-// Files live in public/christmas/ (pages rendered from the PDF at 2.5×, WebP).
-const PDF = '/christmas/Awora-Christmas-2027.pdf';
+// Christmas 2027 pricelist: its pages as images in public/christmas/ (WebP).
 const PAGES = [1, 2, 3, 4, 5];
 
 export default function Christmas() {
@@ -16,10 +14,6 @@ export default function Christmas() {
           <p className="eyebrow">{t('xmas.eyebrow')}</p>
           <h1 className="h1">{t('xmas.title')}</h1>
           <p className="lede">{t('xmas.lede')}</p>
-          <div className="xmas__actions">
-            <a className="btn btn--ink magnet" href={PDF} download>{t('xmas.download')}</a>
-            <a className="btn btn--line" href={PDF} target="_blank" rel="noreferrer">{t('xmas.open')}</a>
-          </div>
         </header>
         <div className="xmas__pages">
           {PAGES.map(n => (

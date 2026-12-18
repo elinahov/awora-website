@@ -9,12 +9,10 @@ export default {
   "nav.xmas": "Christmas",
   "xmas.eyebrow": "Pricelist · 2027",
   "xmas.title": "The New Year collection",
-  "xmas.lede": "Cake stands, candy jars, festive switch covers and gift sets, with prices. Flip through it here or save the PDF.",
-  "xmas.download": "Download PDF",
-  "xmas.open": "Open PDF",
+  "xmas.lede": "Cake stands, candy jars, festive switch covers and gift sets, with prices.",
   "xmas.page": "Christmas pricelist, page {n} of {total}",
   "seo.xmas.title": "Christmas 2027 pricelist: the New Year collection | Awora",
-  "seo.xmas.desc": "The Awora New Year collection with prices in AMD. View it online or download the PDF.",
+  "seo.xmas.desc": "The Awora New Year collection with prices in AMD.",
   "nav.cart": "Cart",
   "nav.menu": "Menu",
   "nav.close": "Close",
@@ -184,7 +182,7 @@ export default {
   "guide.prod.t": "Production",
   "guide.prod.d": "Every piece is printed to order after we confirm your measurements. Exact timing is confirmed with your order.",
 
-  "bar.1": "Ordering is open. No payment at checkout",
+  "bar.1": "Ordering is open.",
   "bar.2": "11 colors · 6 shapes · 13 patterns",
   "bar.3": "Every cover is made to your measurements",
 
