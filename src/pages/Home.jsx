@@ -405,7 +405,8 @@ function Featured() {
           <h2 className="h2 reveal">{t('feat.title')}</h2>
         </div>
         {PREORDER.on && <div className="featured__preorder reveal"><PreorderBanner compact /></div>}
-        <div className="grid">{products.map((p, i) => <ProductCard key={p.slug} product={p} index={i} />)}</div>
+        {/* photo products (the Christmas collection) have their own page */}
+        <div className="grid">{products.filter(p => p.kind !== 'item').map((p, i) => <ProductCard key={p.slug} product={p} index={i} />)}</div>
         <div className="center"><Link className="btn btn--line magnet" to={t.path('/catalog')}>{t('feat.all')} <span aria-hidden="true">→</span></Link></div>
       </div>
     </section>

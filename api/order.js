@@ -1,8 +1,8 @@
 // POST /api/order — validates a checkout, recomputes prices on the server, saves the order
 // with the service role and emails the shop (ORDER_NOTIFY_EMAIL, default eleenehovak@gmail.com).
 import { clientIp, config, esc, sendEmail, serviceClient } from './_lib.js';
-import { configCode, formatAMD, isPlate, mergePricing, normLevers, patternsFor, priceOf, sectionTypesFor, shapesFor } from '../src/lib/config.js';
-import { DECOR_SIZES, MAX_SECTIONS } from '../src/data/seed.js';
+import { AS_PICTURED, configCode, formatAMD, isItem, isPlate, itemColors, itemConfig, mergePricing, normLevers, patternsFor, priceOf, sectionTypesFor, shapesFor } from '../src/lib/config.js';
+import { DECOR_SIZES, ITEM_PARTS, ITEM_SLOTS, MAX_SECTIONS } from '../src/data/seed.js';
 import { PREORDER } from '../src/lib/preorder.js';
 import { normGiftCode } from '../src/lib/gift.js';
 
@@ -27,6 +27,13 @@ function cleanConfig(raw, product, colorIds) {
   if (!raw || typeof raw !== 'object') throw new Bad('Invalid configuration');
   const pick = (v, allowed, what) => { if (!allowed.includes(v)) throw new Bad(what === 'color' ? 'One of the colors in your cart is not in stock yet. Please pick another color.' : `Invalid ${what}`); return v; };
   const c = raw.colors || {};
+  // Photo products: what it is and its price come from the product row; only the part colors come from the cart.
+  if (isItem(product.kind)) {
+    const cfg = itemConfig(product);
+    cfg.parts.forEach((_, i) => { const slot = ITEM_SLOTS[i]; cfg.colors[slot] = pick(c[slot] ?? AS_PICTURED, [AS_PICTURED, ...colorIds], 'color'); });
+    if (!(cfg.price > 0)) throw new Bad('One of the items is no longer available. Please remove it from the cart.');
+    return cfg;
+  }
   const colors = { base: pick(c.base, colorIds, 'color'), pattern: pick(c.pattern, colorIds, 'color'), accent: pick(c.accent, colorIds, 'color') };
   const pattern = pick(raw.pattern, ids(patternsFor(product.kind)), 'pattern');
   if (isPlate(product.kind)) {
@@ -53,7 +60,9 @@ function orderEmail(order, colorsById) {
     <tr>
       <td style="padding:10px 8px;border-bottom:1px solid #eee"><b>${esc(i.name?.en || i.slug)}</b><br>
         <code style="font-size:12px;color:#641C35">${esc(i.code)}</code><br>
-        <span style="font-size:12px">${sw(i.config.colors.base)} &nbsp; ${sw(i.config.colors.pattern)} &nbsp; ${sw(i.config.colors.accent)}</span>
+        <span style="font-size:12px">${isItem(i.config.kind)
+          ? itemColors(i.config).map(({ part, color }) => `${esc(ITEM_PARTS.find(x => x.id === part)?.name.en || part)}: ${color === AS_PICTURED ? 'as pictured' : sw(color)}`).join(' &nbsp; ') || 'As pictured'
+          : `${sw(i.config.colors.base)} &nbsp; ${sw(i.config.colors.pattern)} &nbsp; ${sw(i.config.colors.accent)}`}</span>
         ${i.sizes ? `<br><span style="font-size:13px"><b>Size:</b> ${esc(sizeText(i.sizes))}</span>` : ''}</td>
       <td style="padding:10px 8px;border-bottom:1px solid #eee;text-align:center">${i.qty}</td>
       <td style="padding:10px 8px;border-bottom:1px solid #eee;text-align:right;white-space:nowrap">${esc(formatAMD(i.price * i.qty, 'en'))}</td>
@@ -120,7 +129,7 @@ export default async function handler(req, res) {
 
     const slugs = [...new Set(items.map(i => String(i.slug || '')))];
     const [prods, cols, set] = await Promise.all([
-      db.from('products').select('slug, kind, name, published').in('slug', slugs),
+      db.from('products').select('*').in('slug', slugs), // photo products need `details` (price, photos, parts)
       db.from('colors').select('*'),
       db.from('settings').select('value').eq('key', 'pricing').maybeSingle()
     ]);

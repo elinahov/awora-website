@@ -3,11 +3,12 @@ import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useT } from '../i18n.jsx';
 import { isAvailable, useCatalog } from '../lib/catalog.jsx';
 import { useCart } from '../cart.jsx';
-import { configCode, configFromQuery, configToQuery, formatAMD, initialConfig, isPlate, keysIn, normLevers, patternsFor, priceOf, sectionTypesFor, shapesFor } from '../lib/config.js';
+import { isItem, configCode, configFromQuery, configToQuery, formatAMD, initialConfig, isPlate, keysIn, normLevers, patternsFor, priceOf, sectionTypesFor, shapesFor } from '../lib/config.js';
 import { DECOR_SIZES, LEVER_SHAPES, MAX_SECTIONS } from '../data/seed.js';
 import ProductPreview, { LeverIcon } from '../components/ProductPreview.jsx';
 import { Opts, Swatches } from '../components/Options.jsx';
 import Palette from '../components/Palette.jsx';
+import ItemProduct from './ItemProduct.jsx';
 import { track } from '../lib/analytics.js';
 import { designLede, designName, isCustomized } from '../lib/design.js';
 import { Price } from '../components/Preorder.jsx';
@@ -27,7 +28,15 @@ const ICONS = {
 const Icon = ({ name }) => <svg className="ico" viewBox="0 0 24 24" aria-hidden="true"><path d={ICONS[name]} /></svg>;
 const Head = ({ icon, children }) => <span className="field__label field__label--head"><Icon name={icon} />{children}</span>;
 
+// Photo products (kind 'item') get their own page; everything else opens the configurator.
 export default function Product() {
+  const { slug } = useParams();
+  const { products } = useCatalog();
+  const product = products.find(p => p.slug === slug);
+  return product && isItem(product.kind) ? <ItemProduct key={slug} product={product} /> : <Configurator />;
+}
+
+function Configurator() {
   const t = useT();
   const { slug } = useParams();
   const [params, setParams] = useSearchParams();

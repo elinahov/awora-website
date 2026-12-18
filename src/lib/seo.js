@@ -3,7 +3,7 @@
 // App.jsx (kept in sync while navigating). Pure functions: pass the catalog in.
 import { DEFAULT_LANG, LANGS, translate } from '../i18n.jsx';
 import { SITE, SITE_URL } from '../site.js';
-import { formatAMD, fromPrice, initialConfig, priceOf } from './config.js';
+import { formatAMD, fromPrice, initialConfig, isItem, priceOf } from './config.js';
 import { COLORS, COVER_SHAPES, PATTERNS } from '../data/seed.js';
 
 export const OG_IMAGE = `${SITE_URL}/brand/Awora_Profile.png`;
@@ -14,9 +14,9 @@ const t = (lang, key, vars = {}) => Object.entries(vars).reduce((s, [k, v]) => s
 const pick = (obj, lang) => (obj && (obj[lang] || obj.en)) || '';
 const abs = p => SITE_URL + p;
 
-// Paths worth indexing (one per language): home, catalog, guide, Christmas pricelist, every published product.
+// Paths worth indexing (one per language): home, catalog, guide, Christmas shop and pricelist, every published product.
 export function indexablePaths(catalog) {
-  return LANGS.flatMap(l => [`/${l}`, `/${l}/catalog`, `/${l}/guide`, `/${l}/christmas`, ...catalog.products.map(p => `/${l}/product/${p.slug}`)]);
+  return LANGS.flatMap(l => [`/${l}`, `/${l}/catalog`, `/${l}/guide`, `/${l}/christmas`, `/${l}/christmas/pricelist`, ...catalog.products.map(p => `/${l}/product/${p.slug}`)]);
 }
 
 const coverType = p => {
@@ -71,17 +71,27 @@ export function seoFor({ path, catalog }) {
       title: t(lang, 'seo.guide.title'), description: t(lang, 'seo.guide.desc'),
       jsonLd: [crumbs(lang, [home, [t(lang, 'nav.guide'), `/${lang}/guide`]])] };
   }
+  if (section === 'christmas' && slug === 'pricelist') {
+    return { ...base,
+      title: t(lang, 'seo.xmas.list.title'), description: t(lang, 'seo.xmas.list.desc'), image: abs('/christmas/page-1.webp'),
+      jsonLd: [crumbs(lang, [home, [t(lang, 'nav.xmas'), `/${lang}/christmas`], [t(lang, 'xmas.list.title'), `/${lang}/christmas/pricelist`]])] };
+  }
   if (section === 'christmas') {
+    const items = catalog.products.filter(p => p.tags?.includes('christmas'));
     return { ...base,
       title: t(lang, 'seo.xmas.title'), description: t(lang, 'seo.xmas.desc'), image: abs('/christmas/page-1.webp'),
-      jsonLd: [crumbs(lang, [home, [t(lang, 'nav.xmas'), `/${lang}/christmas`]])] };
+      jsonLd: [{ '@type': 'CollectionPage', name: t(lang, 'xmas.title'), url: base.canonical, inLanguage: lang,
+        mainEntity: { '@type': 'ItemList', itemListElement: items.map((p, i) => ({ '@type': 'ListItem', position: i + 1, url: abs(`/${lang}/product/${p.slug}`), name: pick(p.name, lang) })) } },
+        crumbs(lang, [home, [t(lang, 'nav.xmas'), `/${lang}/christmas`]])] };
   }
   if (section === 'product') {
     const p = catalog.products.find(x => x.slug === slug);
     if (!p) return { ...base, title: 'Awora', description: t(lang, 'meta.desc'), robots: 'noindex,follow', jsonLd: [] };
     const name = pick(p.name, lang), price = fromPrice(p, catalog.combos, catalog.pricing);
-    const img = abs(`/img/products/${p.slug}.svg`);
-    return { ...base, type: 'product',
+    const photo = isItem(p.kind) && p.details?.images?.[0];
+    const img = abs(photo || `/img/products/${p.slug}.svg`);
+    const back = p.tags?.includes('christmas') ? [t(lang, 'nav.xmas'), `/${lang}/christmas`] : [t(lang, 'cat.title'), `/${lang}/catalog`];
+    return { ...base, type: 'product', ...(photo ? { image: img } : {}),
       title: t(lang, 'seo.product.title', { name, kind: kindLabel(p, lang) }),
       description: t(lang, 'seo.product.desc', { blurb: pick(p.blurb, lang), price: formatAMD(price, lang) }),
       price,
@@ -91,7 +101,7 @@ export function seoFor({ path, catalog }) {
         brand: { '@type': 'Brand', name: 'Awora' }, category: kindLabel(p, lang),
         offers: { '@type': 'Offer', url: base.canonical, priceCurrency: 'AMD', price, availability: 'https://schema.org/MadeToOrder',
           itemCondition: 'https://schema.org/NewCondition', seller: { '@id': `${SITE_URL}/#org` } }
-      }, crumbs(lang, [home, [t(lang, 'cat.title'), `/${lang}/catalog`], [name, `/${lang}/product/${p.slug}`]])] };
+      }, crumbs(lang, [home, back, [name, `/${lang}/product/${p.slug}`]])] };
   }
   // account, checkout, admin and unknown pages stay out of search results
   return { ...base, title: t(lang, 'meta.title'), description: t(lang, 'meta.desc'), robots: PRIVATE.includes(section) ? 'noindex,nofollow' : 'noindex,follow', jsonLd: [] };

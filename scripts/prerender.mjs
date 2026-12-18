@@ -50,7 +50,7 @@ for (const path of paths) {
 }
 
 // 2. product images (the default design), referenced from Product structured data
-for (const p of catalog.products) write(`img/products/${p.slug}.svg`, productSvg(p, catalog));
+for (const p of catalog.products) if (p.kind !== 'item') write(`img/products/${p.slug}.svg`, productSvg(p, catalog)); // photo products use their photos
 
 // 3. sitemap with hreflang alternates
 const today = new Date().toISOString().slice(0, 10);
@@ -99,11 +99,12 @@ const llms = `# Awora
 - [Home (English)](${SITE_URL}/en): what Awora makes and how ordering works
 - [Catalog (English)](${SITE_URL}/en/catalog): every design, filterable by type and sections
 - [Measuring guide (English)](${SITE_URL}/en/guide): how to measure a switch or socket frame
-- [Christmas 2027 pricelist](${SITE_URL}/hy/christmas): the New Year collection with prices
+- [Christmas shop (English)](${SITE_URL}/en/christmas): the New Year collection (cake stands, candy bowls, festive switch decor, gift sets), fixed prices
+- [Christmas 2027 pricelist](${SITE_URL}/hy/christmas/pricelist): the same collection as pricelist pages (Armenian)
 - [Armenian version](${SITE_URL}/hy)
 
 ## Products
-${catalog.products.map(p => `- [${en(p.name)}](${SITE_URL}/en/product/${p.slug}): ${en(p.blurb)} From ${amd(fromPrice(p, catalog.combos, catalog.pricing))}.`).join('\n')}
+${catalog.products.map(p => `- [${en(p.name)}](${SITE_URL}/en/product/${p.slug}): ${en(p.blurb)} ${p.kind === 'item' ? '' : 'From '}${amd(fromPrice(p, catalog.combos, catalog.pricing))}.`).join('\n')}
 
 ## FAQ
 ${faq}

@@ -26,12 +26,14 @@ create table if not exists public.collections (
 
 create table if not exists public.products (
   slug text primary key,
-  category text not null check (category in ('cover', 'outline', 'decor')),
-  kind text not null check (kind in ('cover', 'outline', 'tray', 'frame', 'mirror')),
+  category text not null check (category in ('cover', 'outline', 'decor', 'item')),
+  kind text not null check (kind in ('cover', 'outline', 'tray', 'frame', 'mirror', 'item')),
   collection text references public.collections(id),
   name jsonb not null,
   blurb jsonb not null,
   defaults jsonb not null,          -- starting configuration, see src/lib/config.js
+  tags text[] not null default '{}',
+  details jsonb not null default '{}', -- photo products (kind 'item'): price, images, parts, dims, material, includes
   published boolean not null default true,
   sort int not null default 0,
   created_at timestamptz not null default now()
@@ -137,10 +139,13 @@ create policy "admin write collections" on public.collections for all using (pub
 create policy "admin write products" on public.products for all using (public.is_admin()) with check (public.is_admin());
 
 -- Migration (safe to re-run): allow outline frames on databases created before they existed.
+-- Also allows photo products (kind/category 'item', e.g. the Christmas collection), with tags and details.
 alter table public.products drop constraint if exists products_category_check;
-alter table public.products add constraint products_category_check check (category in ('cover', 'outline', 'decor'));
+alter table public.products add constraint products_category_check check (category in ('cover', 'outline', 'decor', 'item'));
 alter table public.products drop constraint if exists products_kind_check;
-alter table public.products add constraint products_kind_check check (kind in ('cover', 'outline', 'tray', 'frame', 'mirror'));
+alter table public.products add constraint products_kind_check check (kind in ('cover', 'outline', 'tray', 'frame', 'mirror', 'item'));
+alter table public.products add column if not exists tags text[] not null default '{}';  -- e.g. {christmas}: picks the pages a product shows on
+alter table public.products add column if not exists details jsonb not null default '{}'; -- photo products: price, images, parts, dims, material, includes
 
 -- Migration (safe to re-run): how the customer wants to be contacted (whatsapp, telegram, call).
 alter table public.orders add column if not exists contact_via text check (contact_via in ('whatsapp', 'telegram', 'call'));

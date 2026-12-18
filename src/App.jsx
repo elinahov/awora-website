@@ -16,6 +16,7 @@ import ResetPassword from './pages/ResetPassword.jsx';
 import Checkout from './pages/Checkout.jsx';
 import Gift from './pages/Gift.jsx';
 import Christmas from './pages/Christmas.jsx';
+import ChristmasPricelist from './pages/ChristmasPricelist.jsx';
 import AdminLayout from './pages/admin/AdminLayout.jsx';
 import Orders from './pages/admin/Orders.jsx';
 import OrderDetail from './pages/admin/OrderDetail.jsx';
@@ -62,6 +63,7 @@ export default function App() {
         <Route path="product/:slug" element={<Product />} />
         <Route path="guide" element={<Guide />} />
         <Route path="christmas" element={<Christmas />} />
+        <Route path="christmas/pricelist" element={<ChristmasPricelist />} />
         <Route path="account" element={<Account />} />
         <Route path="account/reset" element={<ResetPassword />} />
         <Route path="checkout" element={<Checkout />} />

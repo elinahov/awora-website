@@ -251,6 +251,16 @@ export default function ProductPreview({ config, className, title, realistic = f
   const hex = id => colors.find(c => c.id === id)?.hex || id;
   const base = hex(config.colors.base), pat = hex(config.colors.pattern), acc = hex(config.colors.accent);
 
+  // Photo products: their photo, or for a gift set its pieces' photos side by side.
+  if (config.kind === 'item') {
+    const imgs = config.imgs || [];
+    return (
+      <span className={`pimg pimg--n${Math.min(imgs.length, 3)} ${className || ''}`} role="img" aria-label={title}>
+        {imgs.slice(0, 3).map((src, i) => <img key={i} src={src} alt="" loading="lazy" decoding="async" draggable="false" />)}
+      </span>
+    );
+  }
+
   if (config.kind === 'cover') {
     const n = config.sections, v = config.orientation === 'v';
     const l = n * CELL + 2 * M, s = CELL + 2 * M;

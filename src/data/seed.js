@@ -140,14 +140,40 @@ export const COLLECTIONS = [
   { id: 'soft', name: { en: 'Soft shapes', hy: 'Փափուկ ձևեր' }, color: 'petal' },
   { id: 'graphic', name: { en: 'Checks & dots', hy: 'Վանդակներ և կետեր' }, color: 'butter' },
   { id: 'objects', name: { en: 'Objects', hy: 'Առարկաներ' }, color: 'persimmon' },
-  { id: 'outlines', name: { en: 'Outlines', hy: 'Եզրագծեր' }, color: 'lilac' }
+  { id: 'outlines', name: { en: 'Outlines', hy: 'Եզրագծեր' }, color: 'lilac' },
+  // Christmas 2027 (photo products, tag 'christmas')
+  { id: 'cake-stands', name: { en: 'Cake stands', hy: 'Տորթի պատվանդաններ' }, color: 'petal' },
+  { id: 'candy-bowls', name: { en: 'Candy bowls', hy: 'Քաղցրավենիքի ամաններ' }, color: 'butter' },
+  { id: 'festive-switches', name: { en: 'Switch & socket decor', hy: 'Վարդակների և անջատիչների զարդեր' }, color: 'periwinkle' },
+  { id: 'gift-sets', name: { en: 'Gift sets', hy: 'Նվերների հավաքածուներ' }, color: 'mint' }
 ];
+
+/* Photo products (kind 'item'): finished pieces shown by their photos, one fixed price each.
+   `details`: price (AMD), images (paths under public/), parts the customer can recolor (ITEM_PARTS ids,
+   at most 3: the first is the config's `base` color, then `accent`, then `pattern`), dims and material
+   ({ en, hy }, hidden while empty), and for gift sets `includes` (slugs; the "separately" price is
+   the sum of their prices). `tags` pick the pages a product shows on ('christmas' → /christmas). */
+export const ITEM_PARTS = [
+  { id: 'main', name: { en: 'Main color', hy: 'Հիմնական գույն' } },
+  { id: 'base', name: { en: 'Base color', hy: 'Հիմքի գույն' } },
+  { id: 'trim', name: { en: 'Trim color', hy: 'Եզրազարդի գույն' } },
+  { id: 'stripes', name: { en: 'Stripe color', hy: 'Զոլերի գույն' } },
+  { id: 'cap', name: { en: 'Cap color', hy: 'Գլխիկի գույն' } },
+  { id: 'bows', name: { en: 'Bow color', hy: 'Բանտերի գույն' } }
+];
+export const ITEM_SLOTS = ['base', 'accent', 'pattern'];
 
 const cover = (slug, collection, name, blurb, d) => ({ slug, category: 'cover', kind: 'cover', collection, name, blurb, defaults: d });
 const outline = (slug, name, blurb, d) => ({ slug, category: 'outline', kind: 'outline', collection: 'outlines', name, blurb, defaults: d });
 // Objects (trays, frames, mirrors) are not sold yet: `published: false` keeps them out of the shop.
 // Flip it (or tick "Published" in /admin → Products) when they launch.
 const decor = (slug, kind, name, blurb, d) => ({ slug, category: 'decor', kind, collection: 'objects', name, blurb, defaults: d, published: false });
+const xmasImg = slug => `/christmas/products/${slug}.webp`;
+const NO_SPECS = { dims: { en: '', hy: '' }, material: { en: '', hy: '' } };
+const xmas = (slug, collection, name, blurb, price, parts) =>
+  ({ slug, category: 'item', kind: 'item', collection, tags: ['christmas'], name: { en: name, hy: name }, blurb, defaults: {}, details: { price, images: [xmasImg(slug)], parts, ...NO_SPECS } });
+const xmasSet = (slug, name, blurb, price, includes) =>
+  ({ slug, category: 'item', kind: 'item', collection: 'gift-sets', tags: ['christmas'], name: { en: name, hy: name }, blurb, defaults: {}, details: { price, images: includes.map(xmasImg), parts: [], includes, ...NO_SPECS } });
 
 export const PRODUCTS = [
   cover('wave-switch', 'waves',
@@ -209,5 +235,49 @@ export const PRODUCTS = [
   decor('puddle-mirror', 'mirror',
     { en: 'Puddle mirror', hy: '«Ջրափոս» հայելի' },
     { en: 'A soft-edged wall mirror with a colored rim.', hy: 'Փափուկ եզրերով պատի հայելի՝ գունավոր եզրագծով։' },
-    { shape: 'blob', size: 'm', pattern: 'plain', combo: 'sea' })
+    { shape: 'blob', size: 'm', pattern: 'plain', combo: 'sea' }),
+
+  // Christmas 2027 (pricelist V4)
+  xmas('laurie', 'cake-stands', 'Laurie',
+    { en: 'A white cake stand with a red looped edge. Use it on its stand or flat, without it.', hy: 'Կարմիր եզրազարդով սպիտակ պատվանդան։ Կարող եք օգտագործել և՛ ոտքով, և՛ առանց ոտքի։' },
+    9900, ['main', 'trim']),
+  xmas('velvet-ribbon', 'cake-stands', 'Velvet Ribbon',
+    { en: 'A wine-red tray with a soft, wavy edge on a twisted bronze-colored base. Twist the tray off to use it on its own.', hy: 'Գինեգույն սկուտեղը պտտելով կարող եք հանել բրոնզագույն հիմքից և օգտագործել առանձին։' },
+    12900, ['main', 'base']),
+  xmas('polka', 'cake-stands', 'Polka',
+    { en: 'A wavy white stand with a red dotted band. Comes with little ornaments that hang from the edge. Write to us to see the design options.', hy: 'Ներառված են եզրից կախվող խաղալիքներ։ Դիզայնի տարբերակները տեսնելու համար գրեք մեր էջին։' },
+    11900, ['main', 'trim']),
+  xmas('candy', 'candy-bowls', 'Candy',
+    { en: 'An open bowl shaped like a wrapped sweet. It sets a holiday mood on the table.', hy: 'Կոնֆետի տեսքով բաց աման, որը յուրահատուկ տրամադրություն է հաղորդում սեղանին։' },
+    6900, ['main', 'stripes']),
+  xmas('carousel', 'candy-bowls', 'Carousel',
+    { en: 'A sweet box shaped like a carousel, with a roof that lifts off.', hy: 'Կոնֆետաման՝ կարուսելի տանիքի տեսքով հանվող կափարիչով։' },
+    8500, ['main', 'stripes']),
+  xmas('noel', 'candy-bowls', 'Noël',
+    { en: 'A wine-red bowl shaped like a tree ornament. It can be made in other colors too.', hy: 'Տոնածառի խաղալիքի տեսքով գինեգույն աման։ Կարող է լինել նաև այլ գույներով։' },
+    7900, ['main', 'cap']),
+  xmas('chalet', 'festive-switches', 'Chalet',
+    { en: 'A snowy little house around your switch. The light turns on with the small lever in its door.', hy: 'Լույսը միանում է տնակի դռան փոքրիկ լծակով։' },
+    4900, ['main', 'trim']),
+  xmas('scallop', 'festive-switches', 'Scallop',
+    { en: 'A round red cover with a white wavy edge.', hy: 'Կլոր կարմիր ծածկոց՝ սպիտակ ալիքաձև եզրագծով։' },
+    4900, ['main', 'trim']),
+  xmas('petit-bow', 'festive-switches', 'Petit Bow',
+    { en: 'A white cover with small wine-red bows.', hy: 'Սպիտակ ծածկոց՝ գինեգույն փոքրիկ բանտերով։' },
+    4900, ['main', 'bows']),
+  xmas('ribbon', 'festive-switches', 'Ribbon',
+    { en: 'A wine-red frame with a bow that sits around your switch.', hy: 'Գինեգույն շրջանակը տեղադրվում է անջատիչի շուրջը։' },
+    3200, ['main']),
+  xmas('candy-cane', 'festive-switches', 'Candy Cane',
+    { en: 'A striped frame for a double switch.', hy: 'Զոլավոր շրջանակ՝ կրկնակի անջատիչի համար։' },
+    4900, ['main', 'stripes']),
+  xmasSet('sweet-christmas', 'Sweet Christmas',
+    { en: 'The Candy bowl and the Carousel box, together.', hy: 'Candy և Carousel ամանները՝ միասին։' },
+    13900, ['candy', 'carousel']),
+  xmasSet('christmas-table', 'Christmas Table',
+    { en: 'The Velvet Ribbon cake stand and the Noël bowl, together.', hy: 'Velvet Ribbon պատվանդանը և Noël ամանը՝ միասին։' },
+    18900, ['velvet-ribbon', 'noel']),
+  xmasSet('little-details', 'Little Details',
+    { en: 'Three Ribbon frames for three switches.', hy: 'Երեք Ribbon շրջանակ՝ երեք անջատիչի համար։' },
+    8500, ['ribbon', 'ribbon', 'ribbon'])
 ];

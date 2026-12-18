@@ -2,16 +2,24 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase.js';
 import { useCatalog } from '../../lib/catalog.jsx';
-import { formatAMD, initialConfig, isPlate, patternsFor, priceOf, sectionTypesFor, shapesFor } from '../../lib/config.js';
-import { DECOR_SIZES } from '../../data/seed.js';
+import { formatAMD, initialConfig, isItem, isPlate, patternsFor, priceOf, sectionTypesFor, shapesFor } from '../../lib/config.js';
+import { DECOR_SIZES, ITEM_PARTS, ITEM_SLOTS } from '../../data/seed.js';
 import ProductPreview from '../../components/ProductPreview.jsx';
 import { Opts, Swatches } from '../../components/Options.jsx';
 import { Input, Msg, Select } from '../../components/Form.jsx';
 
-const KINDS = ['cover', 'outline', 'tray', 'frame', 'mirror'];
-const KIND_LABEL = { cover: 'Switch / socket cover', outline: 'Outline frame (sides only)' };
-const categoryOf = kind => isPlate(kind) ? kind : 'decor';
-const defaultsFor = (kind, combo) => isPlate(kind)
+const KINDS = ['cover', 'outline', 'tray', 'frame', 'mirror', 'item'];
+const KIND_LABEL = { cover: 'Switch / socket cover', outline: 'Outline frame (sides only)', item: 'Photo product (fixed price)' };
+const categoryOf = kind => isPlate(kind) || isItem(kind) ? kind : 'decor';
+const ITEM_DETAILS = { price: 0, images: [], parts: ['main'], dims: { en: '', hy: '' }, material: { en: '', hy: '' } };
+const list = s => s.split(/[\n,]+/).map(x => x.trim()).filter(Boolean);
+// A list edited as text (comma- or line-separated); parsed when the field loses focus, so separators can be typed.
+function ListInput({ value, onChange, sep = ', ', ...props }) {
+  const [text, setText] = useState(value.join(sep));
+  useEffect(() => { setText(value.join(sep)); }, [value.join(sep)]); // eslint-disable-line react-hooks/exhaustive-deps
+  return <Input {...props} value={text} onChange={e => setText(e.target.value)} onBlur={() => onChange(list(text))} />;
+}
+const defaultsFor = (kind, combo) => isItem(kind) ? {} : isPlate(kind)
   ? { sections: 1, slots: ['k1'], shape: kind === 'outline' ? 'wavy' : 'square', orientation: 'h', pattern: 'plain', combo }
   : { shape: shapesFor(kind)[0].id, size: DECOR_SIZES[kind][0].id, pattern: 'plain', combo };
 const blank = combo => ({ slug: '', category: 'cover', kind: 'cover', collection: '', name: { en: '', hy: '' }, blurb: { en: '', hy: '' }, defaults: defaultsFor('cover', combo), published: false });
@@ -41,12 +49,17 @@ export default function ProductEdit() {
   const setD = patch => set({ defaults: { ...p.defaults, ...patch } });
   const d = p.defaults;
   const cover = isPlate(p.kind);
-  const setKind = kind => set({ kind, category: categoryOf(kind), defaults: defaultsFor(kind, d.combo) });
+  const setKind = kind => set({ kind, category: categoryOf(kind), defaults: defaultsFor(kind, d.combo), ...(isItem(kind) ? { details: { ...ITEM_DETAILS, ...p.details } } : {}) });
+  const item = isItem(p.kind), det = { ...ITEM_DETAILS, ...p.details };
+  const setDet = patch => set({ details: { ...det, ...patch } });
+  const togglePart = id => setDet({ parts: det.parts.includes(id) ? det.parts.filter(x => x !== id) : det.parts.length < ITEM_SLOTS.length ? [...det.parts, id] : det.parts });
 
   const save = async e => {
     e.preventDefault();
     const row = { ...p, slug: isNew ? slugify(p.slug) : p.slug, collection: p.collection || null };
     if (cover) row.defaults = { ...d, slots: d.slots.slice(0, d.sections) };
+    if (item) row.details = { ...det, price: Math.max(0, Math.round(Number(det.price) || 0)) };
+    if (p.tags || item) row.tags = p.tags || []; // needs the tags column (supabase/2026-12-christmas.sql)
     if (!row.slug) return setMsg({ err: 'Slug is required (letters, numbers and dashes).' });
     if (!row.name.en || !row.name.hy) return setMsg({ err: 'Name is required in both languages.' });
     setBusy(true);
@@ -85,7 +98,7 @@ export default function ProductEdit() {
       <div className="pedit__grid">
         <div className="pedit__stage">
           <div className="stage stage--neutral"><ProductPreview config={cfg} className="stage__img" /></div>
-          <p className="small">Starting price: <b>{formatAMD(priceOf(cfg, pricing), 'en')}</b>. Customers can change everything in the configurator; these are the starting choices.</p>
+          <p className="small">{item ? <>Price: <b>{formatAMD(priceOf(cfg, pricing), 'en')}</b>. Customers see the photos and can recolor the parts ticked below (or keep them as pictured).</> : <>Starting price: <b>{formatAMD(priceOf(cfg, pricing), 'en')}</b>. Customers can change everything in the configurator; these are the starting choices.</>}</p>
           {!isNew && p.published && <p className="small"><a href={`/en/product/${p.slug}`} target="_blank" rel="noreferrer">Open on the site ↗</a></p>}
         </div>
 
@@ -101,10 +114,31 @@ export default function ProductEdit() {
             <Input className="span2" label="Description (Armenian)" textarea rows={3} value={p.blurb.hy} onChange={e => setI18n('blurb', 'hy', e.target.value)} />
             <Select label="Collection" value={p.collection || ''} onChange={e => set({ collection: e.target.value })}
               options={[{ value: '', label: '— none —' }, ...collections.map(c => ({ value: c.id, label: c.name.en }))]} />
-            <Select label="Color combo" value={d.combo} onChange={e => pickCombo(e.target.value)} options={comboOpts}
-              hint="Fills the three colors below; change any of them after." />
+            {!item && <Select label="Color combo" value={d.combo} onChange={e => pickCombo(e.target.value)} options={comboOpts}
+              hint="Fills the three colors below; change any of them after." />}
+            <ListInput label="Tags" value={p.tags || []} onChange={v => set({ tags: v.map(x => x.toLowerCase()) })}
+              hint="Comma-separated. 'christmas' shows the product on the Christmas page." />
           </div>
 
+          {item && <>
+            <h3 className="pedit__sub">Photo product</h3>
+            <div className="form__grid">
+              <Input label="Price (AMD)" type="number" min="0" step="100" value={det.price} onChange={e => setDet({ price: e.target.value })} />
+              <ListInput label="Gift set: includes" value={det.includes || []} onChange={v => setDet({ includes: v })}
+                hint="Product slugs, comma-separated (repeat one for 3 ×). Shows the 'separately' price." />
+              <ListInput className="span2" label="Photos" textarea rows={2} sep={'\n'} value={det.images} onChange={v => setDet({ images: v })}
+                hint="One path per line, e.g. /christmas/products/laurie.webp (files in public/, added with a deploy)." />
+              <Input label="Dimensions (English)" value={det.dims.en} onChange={e => setDet({ dims: { ...det.dims, en: e.target.value } })} hint="e.g. ø 26 cm, height 11 cm. Hidden while empty." />
+              <Input label="Dimensions (Armenian)" value={det.dims.hy} onChange={e => setDet({ dims: { ...det.dims, hy: e.target.value } })} />
+              <Input label="Material (English)" value={det.material.en} onChange={e => setDet({ material: { ...det.material, en: e.target.value } })} hint="Hidden while empty." />
+              <Input label="Material (Armenian)" value={det.material.hy} onChange={e => setDet({ material: { ...det.material, hy: e.target.value } })} />
+            </div>
+            <div className="field"><span className="field__label">Parts customers can recolor (up to {ITEM_SLOTS.length}, in this order)</span>
+              <div className="opts">{ITEM_PARTS.map(o => <button type="button" key={o.id} className={`opt${det.parts.includes(o.id) ? ' on' : ''}`} aria-pressed={det.parts.includes(o.id)} onClick={() => togglePart(o.id)}><span>{det.parts.includes(o.id) ? `${det.parts.indexOf(o.id) + 1}. ` : ''}{o.name.en}</span></button>)}</div>
+              <span className="small">None ticked: no Customize button (e.g. gift sets).</span></div>
+          </>}
+
+          {!item && <>
           <h3 className="pedit__sub">Colors</h3>
           <Swatches label="Base" value={cfg.colors.base} onChange={v => setColor('base', v)} />
           <Swatches label="Pattern" value={cfg.colors.pattern} onChange={v => setColor('pattern', v)} />
@@ -132,6 +166,7 @@ export default function ProductEdit() {
           </>}
           <div className="field"><span className="field__label">Pattern</span>
             <Opts value={d.pattern} onChange={v => setD({ pattern: v })} options={patternsFor(p.kind).map(s => ({ id: s.id, label: s.name.en }))} /></div>
+          </>}
 
           <label className="toggle pedit__pub"><input type="checkbox" checked={p.published} onChange={e => set({ published: e.target.checked })} /><span>Published (visible in the shop)</span></label>
           <Msg kind="error">{msg.err}</Msg><Msg>{msg.ok}</Msg>

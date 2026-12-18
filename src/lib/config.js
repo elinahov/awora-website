@@ -1,8 +1,12 @@
-import { COVER_SHAPES, PATTERNS, DECOR_SHAPES, DECOR_SIZES, COVER_PRICING, LEVER_SHAPES, SECTION_TYPES, OUTLINE_SHAPES, OUTLINE_SECTION_TYPES, OUTLINE_PRICING, OUTLINE_PATTERNS, COVER_PATTERNS } from '../data/seed.js';
+import { COVER_SHAPES, PATTERNS, DECOR_SHAPES, DECOR_SIZES, COVER_PRICING, LEVER_SHAPES, SECTION_TYPES, OUTLINE_SHAPES, OUTLINE_SECTION_TYPES, OUTLINE_PRICING, OUTLINE_PATTERNS, COVER_PATTERNS, ITEM_SLOTS } from '../data/seed.js';
 
 /* Plate kinds are built from sections around switches/sockets: 'cover' (the full face) and
    'outline' (only the sides). They share the configuration shape but each has its own option lists. */
 export const isPlate = kind => kind === 'cover' || kind === 'outline';
+// Photo products: finished pieces with a fixed price (product.details), recolored by part. See ITEM_PARTS in seed.js.
+export const isItem = kind => kind === 'item';
+export const AS_PICTURED = 'photo'; // color value for "as in the photo"
+export const hasTag = (p, tag) => Array.isArray(p?.tags) && p.tags.includes(tag);
 export const shapesFor = kind => kind === 'outline' ? OUTLINE_SHAPES : kind === 'cover' ? COVER_SHAPES : DECOR_SHAPES[kind] || [];
 export const sectionTypesFor = kind => kind === 'outline' ? OUTLINE_SECTION_TYPES : SECTION_TYPES;
 export const patternsFor = kind => kind === 'outline' ? OUTLINE_PATTERNS : kind === 'cover' ? COVER_PATTERNS : PATTERNS;
@@ -27,7 +31,8 @@ export const activeToppers = cfg => !isPlate(cfg.kind) ? [] :
 // Build a full, editable configuration from a product's defaults (+ an optional combo override).
 // Colors: an explicit combo wins, then the product's own `defaults.colors` (set in admin), then its combo.
 export function initialConfig(product, combos, comboId) {
-  const d = product.defaults;
+  const d = product.defaults || {};
+  if (isItem(product.kind)) return itemConfig(product);
   const combo = combos.find(c => c.id === (comboId || d.combo)) || combos[0];
   const own = !comboId && d.colors?.base && d.colors?.pattern && d.colors?.accent ? d.colors : null;
   const colors = own ? { base: own.base, pattern: own.pattern, accent: own.accent } : { base: combo.base, pattern: combo.pattern, accent: combo.accent };
@@ -38,10 +43,42 @@ export function initialConfig(product, combos, comboId) {
   return { kind: product.kind, shape: d.shape, size: d.size, pattern: d.pattern, colors };
 }
 
+// A photo product's configuration: what it is (slug, photos, parts, price) plus a color per part.
+// Every slot starts "as pictured"; ITEM_SLOTS maps parts[i] to the color slot it uses.
+export function itemConfig(product, colors) {
+  const det = product.details || {};
+  const parts = (det.parts || []).slice(0, ITEM_SLOTS.length);
+  const c = Object.fromEntries(ITEM_SLOTS.map((slot, i) => [slot, i < parts.length && colors?.[slot] ? colors[slot] : AS_PICTURED]));
+  return { kind: 'item', slug: product.slug, imgs: det.images || [], parts, price: Number(det.price) || 0, colors: c };
+}
+
+// The price of a cart line now: photo products take their product's current price, the rest priceOf().
+export const livePrice = (cfg, pricing, products) => {
+  if (!isItem(cfg?.kind)) return priceOf(cfg, pricing);
+  const p = products?.find(x => x.slug === cfg.slug);
+  return p ? Number(p.details?.price) || 0 : priceOf(cfg, pricing);
+};
+
+// A photo product's chosen colors, one per part: [{ part, color }] (color may be AS_PICTURED).
+export const itemColors = cfg => (cfg?.parts || []).map((part, i) => ({ part, color: cfg.colors?.[ITEM_SLOTS[i]] || AS_PICTURED }));
+
+// A gift set's "bought separately" price: the sum of its pieces (null if one is missing).
+export function setParts(product, products) {
+  const inc = product?.details?.includes || [];
+  if (!inc.length) return null;
+  const list = inc.map(s => products.find(p => p.slug === s));
+  return list.every(Boolean) ? { list, total: list.reduce((n, p) => n + (Number(p.details?.price) || 0), 0) } : null;
+}
+
 /* The configuration as URL query params, so a design survives a reload and can be shared:
    ?shape=cloud&pattern=dots&base=..&pcolor=..&accent=..&sections=2&slots=k1.socket&orient=h&keys=heart.-_circle&size=m
    `keys`: one group per active section ('_' between), one entry per key ('.' between), '-' = no topper. */
 export function configToQuery(cfg) {
+  if (isItem(cfg.kind)) {
+    const q = {};
+    cfg.parts.forEach((_, i) => { const slot = ITEM_SLOTS[i], v = cfg.colors[slot]; if (v && v !== AS_PICTURED) q[QUERY_KEY[slot]] = v; });
+    return q;
+  }
   const q = { shape: cfg.shape, pattern: cfg.pattern, base: cfg.colors.base, pcolor: cfg.colors.pattern, accent: cfg.colors.accent };
   if (isPlate(cfg.kind)) {
     const slots = cfg.slots.slice(0, cfg.sections);
@@ -52,11 +89,17 @@ export function configToQuery(cfg) {
   return q;
 }
 
+const QUERY_KEY = { base: 'base', accent: 'accent', pattern: 'pcolor' };
+
 // Apply query params on top of a starting config. Anything unknown or invalid is ignored.
 export function configFromQuery(params, base, colorIds) {
   const get = k => params.get(k);
   const one = (v, list) => list.some(o => (o.id ?? o) === v) ? v : undefined;
   const cfg = { ...base, colors: { ...base.colors } };
+  if (isItem(cfg.kind)) {
+    cfg.parts.forEach((_, i) => { const slot = ITEM_SLOTS[i], v = get(QUERY_KEY[slot]); if (v === AS_PICTURED || one(v, colorIds)) cfg.colors[slot] = v; });
+    return cfg;
+  }
   const pattern = one(get('pattern'), patternsFor(cfg.kind)); if (pattern) cfg.pattern = pattern;
   [['base', 'base'], ['pcolor', 'pattern'], ['accent', 'accent']].forEach(([k, c]) => { const v = one(get(k), colorIds); if (v) cfg.colors[c] = v; });
   if (isPlate(cfg.kind)) {
@@ -115,6 +158,7 @@ export function mergePricing(p) {
 
 export function priceOf(cfg, pricing = SEED_PRICING) {
   const n = v => Number(v) || 0;
+  if (isItem(cfg.kind)) return n(cfg.price);
   const pat = n(pricing.patterns?.[cfg.pattern]) + (isComplexPattern(cfg.pattern) ? n(pricing.complexPattern ?? SEED_PRICING.complexPattern) : 0);
   if (cfg.kind === 'cover') {
     return n(pricing.coverFirst) + (cfg.sections - 1) * n(pricing.coverExtra) + n(pricing.shapes?.[cfg.shape]) + pat +
@@ -132,6 +176,10 @@ export function fromPrice(product, combos, pricing) { return priceOf(initialConf
 // Short human-readable code, like a label on the box. Used in the cart and for support requests.
 export function configCode(cfg) {
   const c = cfg.colors;
+  if (isItem(cfg.kind)) {
+    const own = cfg.parts.map((_, i) => c[ITEM_SLOTS[i]]);
+    return (own.some(v => v !== AS_PICTURED) ? `${cfg.slug}-${own.map(v => v === AS_PICTURED ? 'orig' : v).join('/')}` : cfg.slug).toUpperCase();
+  }
   if (isPlate(cfg.kind)) {
     const s = cfg.slots.slice(0, cfg.sections).join('+');
     // levers, only when at least one topper is chosen: L-<section keys joined by .>+<next section>…

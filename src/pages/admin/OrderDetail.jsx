@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase.js';
 import { useCatalog } from '../../lib/catalog.jsx';
-import { formatAMD } from '../../lib/config.js';
+import { AS_PICTURED, formatAMD, itemColors } from '../../lib/config.js';
+import { ITEM_PARTS } from '../../data/seed.js';
 import ProductPreview from '../../components/ProductPreview.jsx';
 import { Msg, Select, Input } from '../../components/Form.jsx';
 import { STATUSES, STATUS_LABEL, fmtDate } from './Orders.jsx';
@@ -82,7 +83,9 @@ export default function OrderDetail() {
                 <b>{i.name?.en || i.slug}</b> <span className="small">({i.slug})</span>
                 <code>{i.code}</code>
                 {i.sizes && <span className="small"><b>Size: {i.sizes.w} × {i.sizes.h} mm{i.sizes.d != null && `, depth ${i.sizes.d} mm`}</b></span>}
-                <span className="small">Base {colorName(i.config.colors.base)} · pattern {colorName(i.config.colors.pattern)} · accent {colorName(i.config.colors.accent)} · {formatAMD(i.price, 'en')} × {i.qty}</span>
+                <span className="small">{i.config.kind === 'item'
+                  ? itemColors(i.config).map(({ part, color }) => `${ITEM_PARTS.find(p => p.id === part)?.name.en || part}: ${color === AS_PICTURED ? 'as pictured' : colorName(color)}`).join(' · ') || 'As pictured'
+                  : `Base ${colorName(i.config.colors.base)} · pattern ${colorName(i.config.colors.pattern)} · accent ${colorName(i.config.colors.accent)}`} · {formatAMD(i.price, 'en')} × {i.qty}</span>
               </div>
               <span>{formatAMD(i.price * i.qty, 'en')}</span>
             </li>

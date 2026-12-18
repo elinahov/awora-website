@@ -24,6 +24,7 @@ export function useT() {
   };
   // pick the right language from a {en, hy} object coming from the catalog
   t.pick = obj => (obj && (obj[lang] || obj.en)) || '';
+  t.has = key => key in (DICT[lang] || {}) || key in DICT.en;
   t.lang = lang;
   t.path = p => `/${lang}${p.startsWith('/') ? p : '/' + p}`;
   return t;

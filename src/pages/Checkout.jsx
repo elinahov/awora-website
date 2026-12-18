@@ -6,7 +6,7 @@ import { track } from '../lib/analytics.js';
 import { useAuth } from '../lib/auth.jsx';
 import { useCatalog } from '../lib/catalog.jsx';
 import { designName } from '../lib/design.js';
-import { formatAMD, isPlate, priceOf } from '../lib/config.js';
+import { formatAMD, isPlate, livePrice } from '../lib/config.js';
 import { Input, Msg } from '../components/Form.jsx';
 import { Opts } from '../components/Options.jsx';
 import ProductPreview from '../components/ProductPreview.jsx';
@@ -76,7 +76,7 @@ export default function Checkout() {
 
   const bind = k => ({ value: f[k], onChange: e => setF(v => ({ ...v, [k]: e.target.value })) });
   // show current prices (the server recomputes them anyway)
-  const lines = cart.items.map(i => ({ ...i, price: priceOf(i.config, pricing), product: products.find(p => p.slug === i.slug) }));
+  const lines = cart.items.map(i => ({ ...i, price: livePrice(i.config, pricing, products), product: products.find(p => p.slug === i.slug) }));
   const total = lines.reduce((n, l) => n + l.price * l.qty, 0);
   const giftOff = gift ? Math.min(gift.balance, total) : 0;
   const due = total - giftOff;
