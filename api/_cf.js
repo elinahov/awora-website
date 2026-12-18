@@ -2,9 +2,11 @@
 // Dashboard variables arrive on `env`; they're copied onto process.env, which api/_lib.js reads.
 import orderHandler from './order.js';
 import giftHandler from './gift.js';
+import statsHandler from './stats.js';
 
 export const handleOrder = (request, env) => handleApi(request, env, orderHandler);
 export const handleGift = (request, env) => handleApi(request, env, giftHandler);
+export const handleStats = (request, env) => handleApi(request, env, statsHandler);
 
 async function handleApi(request, env, handler) {
   const pe = (globalThis.process ??= { env: {} });

@@ -26,6 +26,7 @@ import Collections from './pages/admin/Collections.jsx';
 import Palette from './pages/admin/Palette.jsx';
 import Prices from './pages/admin/Prices.jsx';
 import GiftCards from './pages/admin/GiftCards.jsx';
+import Analytics from './pages/admin/Analytics.jsx';
 import { useMagnet } from './lib/motion.js';
 
 function LangLayout() {
@@ -78,6 +79,7 @@ export default function App() {
           <Route path="palette" element={<Palette />} />
           <Route path="prices" element={<Prices />} />
           <Route path="gifts" element={<GiftCards />} />
+          <Route path="analytics" element={<Analytics />} />
         </Route>
         <Route path="*" element={<NotFound />} />
       </Route>

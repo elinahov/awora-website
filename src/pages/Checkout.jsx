@@ -78,6 +78,8 @@ export default function Checkout() {
   // show current prices (the server recomputes them anyway)
   const lines = cart.items.map(i => ({ ...i, price: livePrice(i.config, pricing, products), product: products.find(p => p.slug === i.slug) }));
   const total = lines.reduce((n, l) => n + l.price * l.qty, 0);
+  // reported once per visit to checkout, for the visit → order funnel in admin → Analytics
+  useEffect(() => { if (lines.length) track('begin_checkout', { currency: 'AMD', value: total, items: lines.map(l => ({ item_id: l.slug, quantity: l.qty, price: l.price })) }); }, []); // eslint-disable-line
   const giftOff = gift ? Math.min(gift.balance, total) : 0;
   const due = total - giftOff;
   const plates = lines.filter(l => isPlate(l.config.kind));

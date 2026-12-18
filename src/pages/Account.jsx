@@ -5,6 +5,7 @@ import { useAuth } from '../lib/auth.jsx';
 import { supabase } from '../lib/supabase.js';
 import { formatAMD } from '../lib/config.js';
 import { Input, Msg } from '../components/Form.jsx';
+import { track } from '../lib/analytics.js';
 
 export const authError = (t, error) => {
   const m = (error?.message || '').toLowerCase();
@@ -33,11 +34,12 @@ function AuthForms() {
     try {
       if (mode === 'in') {
         const { error } = await auth.signIn(email, password);
-        if (error) setErr(authError(t, error));
+        if (error) setErr(authError(t, error)); else track('login', { method: 'email' });
       } else if (mode === 'up') {
         const { data, error } = await auth.signUp(email, password, t.lang);
         if (error) setErr(authError(t, error));
-        else if (!data.session) { setInfo(t('auth.checkEmail', { e: email })); setMode('in'); setPassword(''); }
+        else track('sign_up', { method: 'email' });
+        if (!error && !data.session) { setInfo(t('auth.checkEmail', { e: email })); setMode('in'); setPassword(''); }
       } else {
         const { error } = await auth.sendReset(email, t.lang);
         if (error) setErr(authError(t, error)); else setInfo(t('auth.resetSent'));
