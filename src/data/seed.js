@@ -170,8 +170,10 @@ const outline = (slug, name, blurb, d) => ({ slug, category: 'outline', kind: 'o
 const decor = (slug, kind, name, blurb, d) => ({ slug, category: 'decor', kind, collection: 'objects', name, blurb, defaults: d, published: false });
 const xmasImg = slug => `/christmas/products/${slug}.webp`;
 const NO_SPECS = { dims: { en: '', hy: '' }, material: { en: '', hy: '' } };
-const xmas = (slug, collection, name, blurb, price, parts) =>
-  ({ slug, category: 'item', kind: 'item', collection, tags: ['christmas'], name: { en: name, hy: name }, blurb, defaults: {}, details: { price, images: [xmasImg(slug)], parts, ...NO_SPECS } });
+const xmas = (slug, collection, name, blurb, price, parts, specs = {}) =>
+  ({ slug, category: 'item', kind: 'item', collection, tags: ['christmas'], name: { en: name, hy: name }, blurb, defaults: {}, details: { price, images: [xmasImg(slug)], parts, ...NO_SPECS, ...specs } });
+// Cake stand sizes measured from the print models: overall Ø (rim included), flat serving plate Ø, assembled height.
+const standDims = (overall, plate, height) => ({ dims: { en: `Ø ${overall} mm overall · plate Ø ${plate} mm · ${height} mm tall`, hy: `Ընդհանուր տրամագիծը՝ ${overall} մմ · ափսեինը՝ ${plate} մմ · բարձրությունը՝ ${height} մմ` } });
 const xmasSet = (slug, name, blurb, price, includes) =>
   ({ slug, category: 'item', kind: 'item', collection: 'gift-sets', tags: ['christmas'], name: { en: name, hy: name }, blurb, defaults: {}, details: { price, images: includes.map(xmasImg), parts: [], includes, ...NO_SPECS } });
 
@@ -240,13 +242,13 @@ export const PRODUCTS = [
   // Christmas 2027 (pricelist V4)
   xmas('laurie', 'cake-stands', 'Laurie',
     { en: 'A white cake stand with a red looped edge. Use it on its stand or flat, without it.', hy: 'Կարմիր եզրազարդով սպիտակ պատվանդան։ Կարող եք օգտագործել և՛ ոտքով, և՛ առանց ոտքի։' },
-    9900, ['main', 'trim']),
+    9900, ['main', 'trim'], standDims(247, 220, 98)),
   xmas('velvet-ribbon', 'cake-stands', 'Velvet Ribbon',
     { en: 'A wine-red tray with a soft, wavy edge on a twisted bronze-colored base. Twist the tray off to use it on its own.', hy: 'Գինեգույն սկուտեղը պտտելով կարող եք հանել բրոնզագույն հիմքից և օգտագործել առանձին։' },
-    12900, ['main', 'base']),
+    12900, ['main', 'base'], standDims(236, 211, 156)),
   xmas('polka', 'cake-stands', 'Polka',
     { en: 'A wavy white stand with a red dotted band. Comes with little ornaments that hang from the edge. Write to us to see the design options.', hy: 'Ներառված են եզրից կախվող խաղալիքներ։ Դիզայնի տարբերակները տեսնելու համար գրեք մեր էջին։' },
-    11900, ['main', 'trim']),
+    11900, ['main', 'trim'], standDims(240, 210, 95)),
   xmas('candy', 'candy-bowls', 'Candy',
     { en: 'An open bowl shaped like a wrapped sweet. It sets a holiday mood on the table.', hy: 'Կոնֆետի տեսքով բաց աման, որը յուրահատուկ տրամադրություն է հաղորդում սեղանին։' },
     6900, ['main', 'stripes']),

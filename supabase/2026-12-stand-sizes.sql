@@ -1,0 +1,4 @@
+-- Cake stand sizes (measured from the print models). Safe to re-run.
+update public.products set details = jsonb_set(coalesce(details, '{}'::jsonb), '{dims}', '{"en": "Ø 247 mm overall · plate Ø 220 mm · 98 mm tall", "hy": "Ընդհանուր տրամագիծը՝ 247 մմ · ափսեինը՝ 220 մմ · բարձրությունը՝ 98 մմ"}'::jsonb) where slug = 'laurie';
+update public.products set details = jsonb_set(coalesce(details, '{}'::jsonb), '{dims}', '{"en": "Ø 236 mm overall · plate Ø 211 mm · 156 mm tall", "hy": "Ընդհանուր տրամագիծը՝ 236 մմ · ափսեինը՝ 211 մմ · բարձրությունը՝ 156 մմ"}'::jsonb) where slug = 'velvet-ribbon';
+update public.products set details = jsonb_set(coalesce(details, '{}'::jsonb), '{dims}', '{"en": "Ø 240 mm overall · plate Ø 210 mm · 95 mm tall", "hy": "Ընդհանուր տրամագիծը՝ 240 մմ · ափսեինը՝ 210 մմ · բարձրությունը՝ 95 մմ"}'::jsonb) where slug = 'polka';

@@ -526,6 +526,8 @@ h1, h2, h3, p { margin: 0; }
    stickers, framed cards. Flat fills only, per the brand book.
    ===================================================================== */
 :root { --fw: 10px; --bar-h: 34px; }
+/* mobile: no announcement bar (every offset uses --bar-h, so pages move up with it) */
+@media (max-width: 760px) { :root { --bar-h: 0px; } .announce { display: none; } }
 .page-pad { padding-top: calc(var(--bar-h) + var(--nav-h) + clamp(28px, 5vw, 64px)); }
 .btn--petal { background: var(--petal); color: var(--ink); }
 .btn--petal:hover { background: #D2979D; }
