@@ -14,6 +14,7 @@ import Living, { HOME_FLIGHTS } from '../components/Living.jsx';
 import { AWMark } from '../components/Logo.jsx';
 import { ArcBadge, Count, HalfMoons, Ribbons, Sticker } from '../components/Decor.jsx';
 import { PreorderBanner } from '../components/Preorder.jsx';
+import { PREORDER } from '../lib/preorder.js';
 
 const WALK_PRODUCT = 'clover-duo';
 
@@ -403,7 +404,7 @@ function Featured() {
         <div className="sec-head sec-head--center">
           <h2 className="h2 reveal">{t('feat.title')}</h2>
         </div>
-        <div className="featured__preorder reveal"><PreorderBanner compact /></div>
+        {PREORDER.on && <div className="featured__preorder reveal"><PreorderBanner compact /></div>}
         <div className="grid">{products.map((p, i) => <ProductCard key={p.slug} product={p} index={i} />)}</div>
         <div className="center"><Link className="btn btn--line magnet" to={t.path('/catalog')}>{t('feat.all')} <span aria-hidden="true">→</span></Link></div>
       </div>

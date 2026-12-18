@@ -1,0 +1,34 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Velvet Ribbon top – preview</title>
+<style>html,body{margin:0;height:100%;background:#efe9df;font-family:system-ui;color:#2d3a2d}
+#ui{position:fixed;left:12px;top:10px;background:#fffc;padding:8px 12px;border-radius:8px;font-size:13px}
+#ui label{margin-right:10px}</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+</head><body><div id="ui"><b>Velvet Ribbon top</b> &nbsp;
+<label><input type="checkbox" id="base" checked> Petal base</label>
+<label><input type="checkbox" id="flip"> Underside (print view)</label></div>
+<script type="module">
+import * as THREE from 'https://unpkg.com/three@0.160.0/build/three.module.js';
+import {STLLoader} from 'https://unpkg.com/three@0.160.0/examples/jsm/loaders/STLLoader.js';
+import {OrbitControls} from 'https://unpkg.com/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+const D={plate:'preview/plate.stl',green:'preview/skirt.stl',ped:'preview/petal-base.stl'};
+const ld=new STLLoader();
+const geo=async k=>{const buf=await (await fetch(D[k])).arrayBuffer();const g=ld.parse(buf);g.computeVertexNormals();return g};
+const r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(devicePixelRatio);r.setSize(innerWidth,innerHeight);document.body.appendChild(r.domElement);
+r.toneMapping=THREE.ACESFilmicToneMapping;
+const sc=new THREE.Scene();sc.background=new THREE.Color('#efe9df');
+const cam=new THREE.PerspectiveCamera(30,innerWidth/innerHeight,1,3000);cam.position.set(-260,-330,190);cam.up.set(0,0,1);
+const oc=new OrbitControls(cam,r.domElement);oc.target.set(0,0,70);oc.update();
+sc.add(new THREE.HemisphereLight(0xfff6ea,0x8a8070,1.6));const dl=new THREE.DirectionalLight(0xffffff,2.2);dl.position.set(-200,-300,400);sc.add(dl);
+const dl2=new THREE.DirectionalLight(0xffeedd,0.6);dl2.position.set(300,200,100);sc.add(dl2);
+const mat=c=>new THREE.MeshStandardMaterial({color:c,roughness:0.75,metalness:0,flatShading:false});
+const top=new THREE.Group();
+const pm=new THREE.Mesh(await geo('plate'),mat('#efe6d6'));const gm=new THREE.Mesh(await geo('green'),mat('#3f5a43'));top.add(pm,gm);
+// print frame -> use frame: flip about X, entry plane (Z=13) onto the shoulder (Z=84)
+const use=new THREE.Group();use.add(top);top.rotation.x=Math.PI;top.position.z=84+13;sc.add(use);
+const ped=new THREE.Mesh(await geo('ped'),mat('#4f6b52'));sc.add(ped);
+document.getElementById('base').onchange=e=>ped.visible=e.target.checked;
+document.getElementById('flip').onchange=e=>{const f=e.target.checked;top.rotation.x=f?0:Math.PI;top.position.z=f?0:97;ped.visible=!f&&document.getElementById('base').checked;oc.target.set(0,0,f?15:70);oc.update()};
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r.setSize(innerWidth,innerHeight)});
+(function loop(){requestAnimationFrame(loop);r.render(sc,cam)})();
+window.__ready=true;
+</script></body></html>
