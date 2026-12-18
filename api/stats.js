@@ -55,7 +55,7 @@ export async function siteStats(db, n) {
 
   const [users, ordersRes] = await Promise.all([
     allUsers(db),
-    db.from('orders').select('number, created_at, user_id, total, gift_amount, status, items, city, lang')
+    db.from('orders').select('*') // '*' so a database without the gift-card columns (gift_amount) still works
       .gte('created_at', new Date(prevSince).toISOString()).order('created_at', { ascending: true }).limit(10000)
   ]);
   if (ordersRes.error) throw ordersRes.error;
