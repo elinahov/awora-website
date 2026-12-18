@@ -14,9 +14,9 @@ const t = (lang, key, vars = {}) => Object.entries(vars).reduce((s, [k, v]) => s
 const pick = (obj, lang) => (obj && (obj[lang] || obj.en)) || '';
 const abs = p => SITE_URL + p;
 
-// Paths worth indexing (one per language): home, catalog, guide, every published product.
+// Paths worth indexing (one per language): home, catalog, guide, Christmas pricelist, every published product.
 export function indexablePaths(catalog) {
-  return LANGS.flatMap(l => [`/${l}`, `/${l}/catalog`, `/${l}/guide`, ...catalog.products.map(p => `/${l}/product/${p.slug}`)]);
+  return LANGS.flatMap(l => [`/${l}`, `/${l}/catalog`, `/${l}/guide`, `/${l}/christmas`, ...catalog.products.map(p => `/${l}/product/${p.slug}`)]);
 }
 
 const coverType = p => {
@@ -70,6 +70,11 @@ export function seoFor({ path, catalog }) {
     return { ...base,
       title: t(lang, 'seo.guide.title'), description: t(lang, 'seo.guide.desc'),
       jsonLd: [crumbs(lang, [home, [t(lang, 'nav.guide'), `/${lang}/guide`]])] };
+  }
+  if (section === 'christmas') {
+    return { ...base,
+      title: t(lang, 'seo.xmas.title'), description: t(lang, 'seo.xmas.desc'), image: abs('/christmas/page-1.webp'),
+      jsonLd: [crumbs(lang, [home, [t(lang, 'nav.xmas'), `/${lang}/christmas`]])] };
   }
   if (section === 'product') {
     const p = catalog.products.find(x => x.slug === slug);

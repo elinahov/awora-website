@@ -27,6 +27,7 @@ export default function Nav() {
   const links = [
     { to: t.path('/catalog'), label: t('nav.catalog'), nav: true },
     { to: { pathname: home, hash: '#colors' }, label: t('nav.colors') },
+    { to: t.path('/christmas'), label: t('nav.xmas'), nav: true },
     { to: t.path('/guide'), label: t('nav.guide'), nav: true },
     { to: { pathname: home, hash: '#faq' }, label: t('nav.faq') }
   ];

@@ -26,6 +26,7 @@ export default function Footer() {
         </nav>
         <nav className="footer__col" aria-label={t('footer.info')}>
           <h3>{t('footer.info')}</h3>
+          <Link to={t.path('/christmas')}>{t('nav.xmas')}</Link>
           <Link to={t.path('/guide')}>{t('nav.guide')}</Link>
           <Link to={{ pathname: `/${t.lang}`, hash: '#colors' }}>{t('nav.colors')}</Link>
           <Link to={{ pathname: `/${t.lang}`, hash: '#faq' }}>{t('nav.faq')}</Link>
