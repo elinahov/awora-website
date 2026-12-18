@@ -1078,6 +1078,49 @@ h1, h2, h3, p { margin: 0; }
 .gift:not(.gift--s0) .env__ribbon { transform: scaleY(0); opacity: 0; }
 .env__seal { z-index: 5; }
 
+/* Christmas banner on the home page (XmasBanner in Home.jsx): a mulberry gift card wrapped in a rose ribbon */
+.xbanner { position: relative; z-index: 2; margin-top: clamp(24px, 4vw, 56px); }
+.xbanner__card { --gold: #D8B45C; position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); align-items: center; gap: 24px; min-height: clamp(360px, 34vw, 470px); padding: clamp(30px, 4.5vw, 64px); border-radius: 44px 44px 44px 14px; background: var(--mulberry); color: var(--linen); overflow: hidden; isolation: isolate; transition: border-radius .7s var(--ease); }
+.xbanner__card:hover { border-radius: 14px 44px 44px 44px; }
+.xbanner__ribbon { position: absolute; z-index: -1; background: var(--rose); }
+.xbanner__ribbon--v { top: 0; bottom: 0; right: 7%; width: clamp(22px, 2.6vw, 34px); }
+.xbanner__ribbon--h { left: 0; right: 0; top: 22%; height: clamp(16px, 1.8vw, 24px); opacity: .9; }
+.xbanner__bow { position: absolute; z-index: 3; right: calc(7% + clamp(11px, 1.3vw, 17px)); top: 22%; width: clamp(96px, 10vw, 140px); translate: 50% -46%; fill: var(--rose); transform-origin: 50% 50%; transition: transform .8s var(--ease); }
+.xbanner__bow circle { fill: #C98C93; }
+.xbanner__card:hover .xbanner__bow { transform: rotate(-8deg) scale(1.06); }
+.xbanner__moon { position: absolute; z-index: -1; left: -60px; bottom: -90px; width: 240px; height: 240px; border-radius: 50%; border: 22px solid rgba(243, 237, 228, .07); }
+.xbanner__text { position: relative; z-index: 2; max-width: 30em; }
+.xbanner__eyebrow { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--mulberry); background: var(--gold); border-radius: 999px; padding: 7px 14px; margin-bottom: 22px; }
+.xbanner__title { font-size: clamp(34px, 4.4vw, 62px); font-weight: 700; line-height: 1.04; letter-spacing: -.02em; }
+.xbanner__lede { margin-top: 16px; font-size: clamp(16px, 1.3vw, 19px); line-height: 1.5; color: rgba(243, 237, 228, .82); max-width: 26em; }
+.xbanner__cta { display: inline-flex; align-items: center; gap: 10px; height: 54px; padding: 0 28px; margin-top: 28px; border-radius: 999px; background: var(--linen); color: var(--mulberry); font-weight: 700; transition: gap .5s var(--ease), background .3s; }
+.xbanner__card:hover .xbanner__cta { gap: 16px; background: #fff; }
+.xbanner__from { display: block; margin-top: 14px; font-size: 14px; color: rgba(243, 237, 228, .7); }
+.xbanner__pile { position: relative; z-index: 2; height: 100%; min-height: 300px; }
+.xbanner__pic { position: absolute; object-fit: contain; -webkit-user-drag: none; animation: xbob 6s ease-in-out infinite; transition: transform .8s var(--ease); }
+.xbanner__pic--1 { width: 46%; left: 6%; top: 34%; animation-delay: -1s; }
+.xbanner__pic--2 { width: 34%; right: 8%; top: 44%; animation-delay: -3s; }
+.xbanner__pic--3 { width: 27%; left: 46%; top: 2%; animation-delay: -2s; }
+.xbanner__pic--4 { width: 23%; left: 0; top: 0; animation-delay: -4s; }
+.xbanner__pic--5 { width: 30%; left: 40%; bottom: -4%; animation-delay: -5s; }
+.xbanner__card:hover .xbanner__pic--1 { transform: translateY(-8px) rotate(-3deg); }
+.xbanner__card:hover .xbanner__pic--2 { transform: translateY(-6px) rotate(4deg); }
+.xbanner__card:hover .xbanner__pic--3 { transform: rotate(-8deg); }
+.xbanner__card:hover .xbanner__pic--4 { transform: rotate(6deg) scale(1.05); }
+@keyframes xbob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -10px; } }
+:lang(hy) .xbanner__eyebrow { letter-spacing: .04em; text-transform: none; font-size: 13px; }
+:lang(hy) .xbanner__title { letter-spacing: -.01em; line-height: 1.12; font-size: clamp(30px, 3.8vw, 54px); }
+@media (max-width: 860px) {
+  .xbanner__card { grid-template-columns: minmax(0, 1fr); border-radius: 32px 32px 32px 12px; padding-bottom: 0; }
+  .xbanner__pile { min-height: 0; height: auto; aspect-ratio: 1.25; margin: 0 -8px; }
+  .xbanner__ribbon--v { right: 16px; width: 18px; }
+  .xbanner__text { padding-right: 26px; }
+  .xbanner__cta { padding: 0 22px; }
+  .xbanner__ribbon--h { top: auto; bottom: 38%; }
+  .xbanner__bow { right: 25px; top: auto; bottom: 38%; translate: 50% 54%; width: 92px; }
+}
+@media (prefers-reduced-motion: reduce) { .xbanner__pic { animation: none; } }
+
 /* Photo products (kind 'item'): their photo inside any preview box; a gift set shows its pieces overlapping */
 .pimg { display: grid; place-items: center; position: relative; }
 .pimg img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; -webkit-user-drag: none; }

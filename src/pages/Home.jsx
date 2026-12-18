@@ -214,6 +214,42 @@ function Bands() {
   );
 }
 
+/* ---------- Christmas banner under the hero: a wrapped-gift card that opens the Christmas shop ---------- */
+// Photos float in a loose pile on the right; a rose ribbon crosses the card like gift wrap and ties in a flat bow.
+const XMAS_PILE = ['velvet-ribbon', 'carousel', 'noel', 'chalet', 'candy'];
+
+function XmasBanner() {
+  const t = useT();
+  const { products } = useCatalog();
+  const xmas = products.filter(p => p.tags?.includes('christmas'));
+  if (!xmas.length) return null;
+  const pile = [...XMAS_PILE.map(s => xmas.find(p => p.slug === s)), ...xmas].filter((p, i, a) => p && p.details?.images?.[0] && a.indexOf(p) === i).slice(0, 5);
+  const from = Math.min(...xmas.map(p => Number(p.details?.price) || Infinity));
+  return (
+    <section className="xbanner wrap" aria-labelledby="xbanner-title">
+      <Link to={t.path('/christmas')} className="xbanner__card reveal">
+        <span className="xbanner__ribbon xbanner__ribbon--v" aria-hidden="true" />
+        <span className="xbanner__ribbon xbanner__ribbon--h" aria-hidden="true" />
+        <svg className="xbanner__bow" viewBox="0 0 120 80" aria-hidden="true">
+          <path d="M60 40C48 22 20 6 10 16S18 58 60 40Z" /><path d="M60 40C72 22 100 6 110 16S102 58 60 40Z" />
+          <path d="M57 42 40 78h12l8-18 8 18h12L63 42Z" /><circle cx="60" cy="40" r="9" />
+        </svg>
+        <span className="xbanner__moon" aria-hidden="true" />
+        <div className="xbanner__text">
+          <p className="xbanner__eyebrow">{t('home.xmas.eyebrow')}</p>
+          <h2 className="xbanner__title" id="xbanner-title">{t('home.xmas.title')}</h2>
+          <p className="xbanner__lede">{t('home.xmas.text')}</p>
+          <span className="xbanner__cta">{t('home.xmas.cta')} <span aria-hidden="true">→</span></span>
+          {Number.isFinite(from) && <span className="xbanner__from">{t('home.xmas.from', { p: formatAMD(from, t.lang) })}</span>}
+        </div>
+        <div className="xbanner__pile" aria-hidden="true">
+          {pile.map((p, i) => <img key={p.slug} className={`xbanner__pic xbanner__pic--${i + 1}`} src={p.details.images[0]} alt="" loading="lazy" decoding="async" draggable="false" />)}
+        </div>
+      </Link>
+    </section>
+  );
+}
+
 /* ---------- a live mini studio, the same cover as the configurator ---------- */
 // Starting design: a navy cloud cover with a yellow grid and a yellow lever.
 const STUDIO_START = { shape: 'cloud', pattern: 'grid', colors: { base: 'navy', pattern: 'yellow', accent: 'yellow' } };
@@ -529,6 +565,7 @@ export default function Home() {
     <>
       <Hero />
       <Bands />
+      <XmasBanner />
       <Featured />
       <Studio />
       <Walk />

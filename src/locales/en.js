@@ -427,5 +427,10 @@ export default {
   "item.orderText": "Each piece is made to order. After you order, we write to you to confirm the details and arrange payment and delivery.",
   "item.similar": "You might also like",
   "cat.xmas": "Christmas",
-  "seo.kind.item": "home decor"
+  "seo.kind.item": "home decor",
+  "home.xmas.eyebrow": "Christmas · 2027",
+  "home.xmas.title": "The New Year collection is here",
+  "home.xmas.text": "Cake stands, candy bowls, snowy switch covers and gift sets. Made to order, in the photo's colors or yours.",
+  "home.xmas.cta": "Shop Christmas",
+  "home.xmas.from": "From {p}"
 };
