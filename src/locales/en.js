@@ -9,7 +9,7 @@ export default {
   "nav.xmas": "Christmas",
   "xmas.eyebrow": "Pricelist · 2027",
   "xmas.title": "The New Year collection",
-  "xmas.lede": "Cake stands, candy jars, festive switch covers and gift sets, with prices.",
+  "xmas.lede": "Cake stands, candy jars, festive switch and socket covers and gift sets, with prices.",
   "xmas.page": "Christmas pricelist, page {n} of {total}",
   "seo.xmas.title": "Christmas 2027 pricelist: the New Year collection | Awora",
   "seo.xmas.desc": "The Awora New Year collection with prices in AMD.",
