@@ -671,14 +671,24 @@ h1, h2, h3, p { margin: 0; }
 :lang(hy) .arc text { letter-spacing: .06em; font-size: 10.5px; }
 .arc__dot { position: absolute; left: 50%; top: 50%; width: 38px; height: 28px; margin: -14px 0 0 -19px; background: var(--persimmon); border-radius: 52% 48% 60% 40% / 55% 60% 40% 45%; animation: morph 6s ease-in-out infinite alternate; }
 .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: clamp(16px, 2vw, 30px) clamp(14px, 2vw, 28px); }
-.card { display: flex; flex-direction: column; }
+.card { position: relative; display: flex; flex-direction: column; }
+.card__link { display: flex; flex-direction: column; }
+/* icon-only add to cart, bottom-right corner of the picture */
+.card__pic { position: relative; }
+.card__add { position: absolute; z-index: 3; right: 24px; bottom: 24px; width: 46px; height: 46px; border-radius: 50%; border: 1.5px solid var(--line); background: var(--linen); color: var(--ink); display: grid; place-items: center; cursor: pointer; transition: transform .45s var(--ease), background .3s, color .3s, border-color .3s; }
+.card__add svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.card__add:hover { transform: scale(1.08) rotate(-6deg); background: var(--ink); color: var(--ivory); border-color: var(--ink); }
+.card__add:active { transform: scale(.92); }
+.card__add:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.card__add.is-added { background: var(--ink); color: var(--ivory); border-color: var(--ink); }
+@media (max-width: 560px) { .card__add { right: 18px; bottom: 18px; width: 40px; height: 40px; } .card__add svg { width: 20px; height: 20px; } }
 .card__stage { position: relative; border-radius: 28px; padding: 14px; transition: border-radius .6s var(--ease); }
 .card__inner { position: relative; z-index: 1; border-radius: 18px; background: var(--paper); aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; }
 .card__img { width: 72%; height: 72%; transition: transform .9s var(--ease); }
 .card:hover .card__img { transform: scale(1.08) rotate(-4deg); }
 .card:hover .card__stage { border-radius: 40px 18px 40px 18px; }
 .card__stage .arrowdot { position: absolute; z-index: 2; right: 24px; bottom: 24px; background: var(--ink); color: var(--ivory); border-color: var(--ink); transform: scale(0) rotate(-90deg); }
-.card:hover .card__stage .arrowdot, .card:focus-visible .card__stage .arrowdot { transform: none; }
+.card:hover .card__stage .arrowdot, .card__link:focus-visible .card__stage .arrowdot { transform: none; }
 .card__mark { position: absolute; z-index: 2; pointer-events: none; transition: transform .8s var(--ease); }
 .card__mark--moon { top: -14px; right: 22px; width: 44px; height: 22px; border-radius: 44px 44px 0 0; background: var(--persimmon); }
 .card__mark--blob { top: -12px; left: 18px; width: 46px; height: 32px; background: var(--mulberry); border-radius: 52% 48% 60% 40% / 55% 60% 40% 45%; }
@@ -1141,10 +1151,16 @@ h1, h2, h3, p { margin: 0; }
 .card__was { font-weight: 400; opacity: .7; margin-right: 4px; }
 
 /* Christmas shop (/:lang/christmas): products tagged 'christmas', grouped by collection */
-.xshop__head { max-width: 46em; }
-.xshop__nav { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 26px; --chip-bg: var(--paper-2); }
-.xshop__nav .chip:hover { background: var(--ivory); }
-.xshop__list { font-weight: 700; text-decoration: underline; text-underline-offset: 4px; margin-left: 6px; }
+.xshop__head { max-width: none; }
+.xshop__titlebar { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.xshop__filter { position: relative; flex: none; }
+.xshop__fbtn { position: relative; height: 48px; padding: 0 20px 0 16px; border-radius: 999px; border: 1.5px solid var(--ink); background: transparent; color: var(--ink); font-weight: 700; display: inline-flex; align-items: center; gap: 10px; transition: background .3s, color .3s; }
+.xshop__fbtn svg { width: 22px; height: 22px; fill: var(--linen); stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.xshop__fbtn:hover, .xshop__fbtn[aria-expanded="true"] { background: var(--ink); color: var(--ivory); }
+.xshop__fbtn:hover svg, .xshop__fbtn[aria-expanded="true"] svg { fill: var(--ink); }
+.xshop__fdot { position: absolute; top: 6px; right: 8px; width: 9px; height: 9px; border-radius: 50%; background: var(--persimmon); }
+.xshop__panel { position: absolute; right: 0; top: calc(100% + 10px); z-index: 20; width: max-content; max-width: min(340px, calc(100vw - 2 * var(--gutter))); display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 16px; border-radius: 22px; background: var(--ivory); border: 1.5px solid var(--line); --chip-bg: var(--paper-2); animation: panelIn .35s var(--ease); }
+@media (max-width: 560px) { .xshop__fbtn span { display: none; } .xshop__fbtn { padding: 0; width: 48px; justify-content: center; } }
 .xshop__group { padding-top: clamp(28px, 4vw, 56px); scroll-margin-top: calc(var(--nav-h) + 12px); }
 .xshop__ghead { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 6px 24px; margin-bottom: clamp(18px, 2.5vw, 30px); }
 .xshop__ghead .h2 { font-size: clamp(26px, 3vw, 38px); }

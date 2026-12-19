@@ -432,5 +432,7 @@ export default {
   "home.xmas.title": "The New Year collection is here",
   "home.xmas.text": "Cake stands, candy bowls, snowy switch covers and gift sets. Made to order, in the photo's colors or yours.",
   "home.xmas.cta": "Shop Christmas",
-  "home.xmas.from": "From {p}"
+  "home.xmas.from": "From {p}",
+  "xmas.filters": "Filters",
+  "xmas.all": "Everything"
 };
