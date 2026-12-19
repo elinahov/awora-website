@@ -1273,3 +1273,28 @@ h1, h2, h3, p { margin: 0; }
 .linechart__tip span { color: var(--ink-soft); }
 .dash .chips { flex-wrap: wrap; }
 .dash .chip:hover { transform: none; }
+
+/* admin Users page (src/pages/admin/Users.jsx) */
+.users__setup { background: var(--butter); border-radius: 14px; padding: 12px 16px; margin-bottom: 18px; color: var(--ink); }
+.users__alert { display: block; width: 100%; text-align: left; border: 0; cursor: pointer; background: var(--petal); color: var(--ink); border-radius: 14px; padding: 12px 16px; margin-bottom: 22px; font: inherit; font-size: 15px; }
+.users__tools { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.admin .users__tools select { width: auto; padding: 8px 14px; border-radius: 999px; font-size: 14px; }
+.users__row { cursor: pointer; }
+.users__row:hover td, .users__row.is-open td { background: var(--ivory); }
+.users__tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--periwinkle); vertical-align: 1px; }
+.users__tag--warn { background: var(--butter); }
+.users__cart { font-weight: 700; }
+.users__cart.is-waiting { background: var(--petal); padding: 1px 8px; border-radius: 999px; }
+.users__more { width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--line); background: none; color: var(--ink); font-size: 18px; line-height: 1; cursor: pointer; }
+.users__detail > td { background: var(--ivory); border-top: 0; padding: 4px 16px 22px; }
+.users__facts { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; margin: 0 0 20px; }
+.users__facts div { background: var(--paper); border-radius: 12px; padding: 10px 12px; }
+.users__facts dt { font-size: 12px; color: var(--ink-soft); }
+.users__facts dd { margin: 2px 0 0; font-weight: 700; font-size: 14px; overflow-wrap: anywhere; }
+.users__cols { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+.users__cols h4 { font-size: 15px; margin-bottom: 8px; }
+.users__list { list-style: none; margin: 0; padding: 0; }
+.users__list li { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.users__list a { text-decoration: underline; text-underline-offset: 3px; font-weight: 700; }
+.users__total { font-weight: 700; }
+@media (max-width: 760px) { .users__cols { grid-template-columns: 1fr; } }

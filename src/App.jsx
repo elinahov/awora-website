@@ -27,7 +27,9 @@ import Palette from './pages/admin/Palette.jsx';
 import Prices from './pages/admin/Prices.jsx';
 import GiftCards from './pages/admin/GiftCards.jsx';
 import Analytics from './pages/admin/Analytics.jsx';
+import Users from './pages/admin/Users.jsx';
 import { useMagnet } from './lib/motion.js';
+import { useActivity } from './lib/activity.js';
 
 function LangLayout() {
   const { lang } = useParams();
@@ -42,6 +44,7 @@ function LangLayout() {
     requestAnimationFrame(go); const t = setTimeout(go, 400); return () => clearTimeout(t);
   }, [pathname, hash]);
   useMagnet();
+  useActivity(lang);
   if (!LANGS.includes(lang)) return <Navigate to={`/${DEFAULT_LANG}${pathname}`} replace />;
   return (
     <LangProvider lang={lang}>
@@ -73,6 +76,7 @@ export default function App() {
           <Route index element={<Navigate to="orders" replace />} />
           <Route path="orders" element={<Orders />} />
           <Route path="orders/:id" element={<OrderDetail />} />
+          <Route path="users" element={<Users />} />
           <Route path="products" element={<Products />} />
           <Route path="products/:slug" element={<ProductEdit />} />
           <Route path="collections" element={<Collections />} />

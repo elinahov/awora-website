@@ -1,6 +1,7 @@
 // POST /api/stats  (admins only, Bearer token)
 //   { action: 'site', from, to }  → registrations, orders, revenue, products from Supabase
 //   { action: 'ga', from, to }    → Google Analytics 4 reports (Data API, service account)
+//   { action: 'users' }           → every account with its orders, visits and cart (admin Users page)
 // from/to are YYYY-MM-DD, both included, read as Yerevan days; every number is also given for the
 // period of the same length just before (`…Prev`).
 // GA needs GA4_PROPERTY_ID, GA_CLIENT_EMAIL, GA_PRIVATE_KEY (see .env.example); without them
@@ -41,6 +42,7 @@ export default async function handler(req, res) {
   try {
     if (action === 'site') return res.status(200).json(await siteStats(db, R));
     if (action === 'ga') return res.status(200).json(await gaStats(R));
+    if (action === 'users') return res.status(200).json(await userStats(db));
     return res.status(400).json({ error: 'Unknown action' });
   } catch (e) {
     console.error('[awora] stats', e);
@@ -266,4 +268,57 @@ export async function gaStats(R) {
     countries: rows(countries, ['country'], ['activeUsers']),
     cities: rows(cities, ['city'], ['activeUsers'])
   };
+}
+
+/* ── Users: accounts joined with profiles, orders and site activity ─────── */
+
+// Orders are matched to an account by user_id, or by email for orders placed as a guest.
+// Cancelled orders are counted apart and left out of spend. `activity` is null until
+// supabase/2026-12-users.sql has been run (the page then shows how to turn tracking on).
+export async function userStats(db) {
+  const [users, profiles, orders, activity, admins] = await Promise.all([
+    allUsers(db),
+    db.from('profiles').select('*').then(r => r.data || []),
+    db.from('orders').select('*').order('created_at', { ascending: true }).limit(50000).then(r => { if (r.error) throw r.error; return r.data || []; }),
+    db.from('user_activity').select('*').then(r => (r.error ? null : r.data || [])),
+    db.from('admins').select('user_id').then(r => new Set((r.data || []).map(a => a.user_id)))
+  ]);
+  const prof = new Map(profiles.map(p => [p.id, p]));
+  const act = activity && new Map(activity.map(a => [a.user_id, a]));
+  const byEmail = new Map(users.filter(u => u.email).map(u => [u.email.toLowerCase(), u.id]));
+  const mine = new Map(users.map(u => [u.id, []]));
+  for (const o of orders) {
+    const id = (o.user_id && mine.has(o.user_id)) ? o.user_id : byEmail.get(String(o.email || '').toLowerCase());
+    if (id) mine.get(id).push(o);
+  }
+  const now = Date.now();
+  const list = users.map(u => {
+    const os = mine.get(u.id), live = os.filter(o => o.status !== 'cancelled');
+    const paid = o => (o.total || 0) - (o.gift_amount || 0);
+    const spent = live.reduce((n, o) => n + paid(o), 0);
+    const pcs = {};
+    for (const o of live) for (const i of o.items || []) pcs[i.slug] = (pcs[i.slug] || 0) + (i.qty || 0);
+    const fav = Object.entries(pcs).sort((a, b) => b[1] - a[1])[0];
+    const last = os[os.length - 1];
+    const a = act?.get(u.id) || null, p = prof.get(u.id) || {};
+    const cartWaiting = !!(a && a.cart_count > 0 && a.cart_updated_at &&
+      now - Date.parse(a.cart_updated_at) > 864e5 && (!last || Date.parse(a.cart_updated_at) > Date.parse(last.created_at)));
+    return {
+      id: u.id, email: u.email, admin: admins.has(u.id),
+      createdAt: u.created_at, lastSignInAt: u.last_sign_in_at, confirmed: !!(u.email_confirmed_at || u.confirmed_at),
+      name: p.name || '', phone: p.phone || '', city: p.city || '', address: p.address || '',
+      orders: live.length, cancelled: os.length - live.length, spent, avgOrder: live.length ? Math.round(spent / live.length) : 0,
+      pieces: Object.values(pcs).reduce((n, q) => n + q, 0), favorite: fav ? { slug: fav[0], qty: fav[1] } : null,
+      firstOrderAt: live[0]?.created_at || null, lastOrderAt: live[live.length - 1]?.created_at || null,
+      giftUsed: live.reduce((n, o) => n + (o.gift_amount || 0), 0),
+      orderList: os.slice().reverse().slice(0, 20).map(o => ({ id: o.id, number: o.number, createdAt: o.created_at, status: o.status, total: paid(o), pcs: (o.items || []).reduce((n, i) => n + (i.qty || 0), 0) })),
+      activity: a && {
+        firstSeenAt: a.first_seen_at, lastSeenAt: a.last_seen_at, visits: a.visits, pageViews: a.page_views,
+        lastPath: a.last_path, lang: a.last_lang, device: a.device,
+        cart: a.cart || [], cartCount: a.cart_count, cartValue: a.cart_value, cartUpdatedAt: a.cart_updated_at
+      },
+      cartWaiting
+    };
+  });
+  return { tracking: !!activity, users: list };
 }
