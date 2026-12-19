@@ -6,7 +6,23 @@ import { STATUSES, STATUS_LABEL } from './Orders.jsx';
 
 // /:lang/admin/analytics — shop numbers from Supabase (accounts, orders, products) and
 // website traffic from Google Analytics 4, both through /api/stats (admins only).
-const RANGES = [[7, '7 days'], [28, '28 days'], [90, '90 days'], [365, '12 months']];
+
+// Dates are Yerevan days (UTC+4), the same as the server and the shop's GA property.
+const DAY = 864e5;
+const ymd = t => new Date(t + 4 * 3600e3).toISOString().slice(0, 10);
+const todayYmd = () => ymd(Date.now());
+const addDays = (d, n) => ymd(Date.parse(`${d}T00:00:00Z`) - 4 * 3600e3 + n * DAY);
+const PRESETS = [
+  ['today', 'Today', t => [t, t]],
+  ['7', 'Last 7 days', t => [addDays(t, -6), t]],
+  ['28', 'Last 28 days', t => [addDays(t, -27), t]],
+  ['90', 'Last 90 days', t => [addDays(t, -89), t]],
+  ['month', 'This month', t => [`${t.slice(0, 8)}01`, t]],
+  ['lastmonth', 'Last month', t => { const end = addDays(`${t.slice(0, 8)}01`, -1); return [`${end.slice(0, 8)}01`, end]; }],
+  ['year', 'This year', t => [`${t.slice(0, 4)}-01-01`, t]]
+];
+const longDate = d => new Date(`${d}T00:00:00`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const spanLabel = (a, b) => a === b ? longDate(a) : `${longDate(a)} – ${longDate(b)}`;
 
 const num = v => (v ?? 0).toLocaleString('en-US');
 const amd = v => formatAMD(v ?? 0, 'en');
@@ -23,7 +39,7 @@ const EVENT_LABEL = {
   view_search_results: 'Searched', file_download: 'Downloaded a file'
 };
 
-function useStats(action, days) {
+function useStats(action, from, to) {
   const auth = useAuth();
   const [state, setState] = useState({ data: null, err: '', loading: true });
   useEffect(() => {
@@ -32,32 +48,46 @@ function useStats(action, days) {
     fetch('/api/stats', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${auth.session?.access_token}` },
-      body: JSON.stringify({ action, days })
+      body: JSON.stringify({ action, from, to })
     })
       .then(async r => { const b = await r.json().catch(() => ({})); if (!r.ok) throw new Error(b.error || `Error ${r.status}`); return b; })
       .then(data => !off && setState({ data, err: '', loading: false }))
       .catch(e => !off && setState(s => ({ ...s, err: e.message, loading: false })));
     return () => { off = true; };
-  }, [action, days, auth.session?.access_token]);
+  }, [action, from, to, auth.session?.access_token]);
   return state;
 }
 
 export default function Analytics() {
-  const [days, setDays] = useState(28);
-  const site = useStats('site', days);
-  const ga = useStats('ga', days);
-  const label = RANGES.find(r => r[0] === days)[1];
+  const today = todayYmd();
+  const [preset, setPreset] = useState('28');
+  const [[from, to], setRange] = useState(() => PRESETS.find(p => p[0] === '28')[2](today));
+  const site = useStats('site', from, to);
+  const ga = useStats('ga', from, to);
+  const pick = id => { setPreset(id); setRange(PRESETS.find(p => p[0] === id)[2](today)); };
+  // custom dates: keep from ≤ to by moving the other end
+  const setFrom = v => { if (!v) return; if (v > today) v = today; setPreset('custom'); setRange([v, v > to ? v : to]); };
+  const setTo = v => { if (!v) return; if (v > today) v = today; setPreset('custom'); setRange([v < from ? v : from, v]); };
+  const shown = [site.data?.range, ga.data?.range].find(r => r?.from === from && r?.to === to); // the loaded period, for its comparison dates
+  const days = Math.round((Date.parse(to) - Date.parse(from)) / DAY) + 1;
 
   return (
     <div className="dash">
-      <div className="admin__bar">
+      <div className="dash__filters">
         <div className="chips" role="group" aria-label="Date range">
-          {RANGES.map(([d, l]) => <button key={d} className={`chip${days === d ? ' on' : ''}`} onClick={() => setDays(d)}>Last {l}</button>)}
+          {PRESETS.map(([id, label]) => <button key={id} className={`chip${preset === id ? ' on' : ''}`} onClick={() => pick(id)}>{label}</button>)}
         </div>
-        <span className="small">Changes are compared with the {label} before.</span>
+        <div className="dash__dates">
+          <label>From <input type="date" value={from} max={today} onChange={e => setFrom(e.target.value)} /></label>
+          <label>To <input type="date" value={to} min={from} max={today} onChange={e => setTo(e.target.value)} /></label>
+        </div>
+        <p className="small dash__span">
+          <b>{spanLabel(from, to)}</b> · {days} {days === 1 ? 'day' : 'days'}
+          {shown && <> · compared with {spanLabel(shown.prevFrom, shown.prevTo)}</>}
+        </p>
       </div>
 
-      <Traffic state={ga} />
+      <Traffic state={ga} live={to === today} />
       <Shop state={site} />
     </div>
   );
@@ -67,7 +97,7 @@ export default function Analytics() {
 
 const TRAFFIC_METRICS = [['activeUsers', 'Visitors'], ['sessions', 'Visits'], ['screenPageViews', 'Page views'], ['addToCarts', 'Added to cart']];
 
-function Traffic({ state }) {
+function Traffic({ state, live }) {
   const { data: g, err, loading } = state;
   const [metric, setMetric] = useState('activeUsers');
 
@@ -75,7 +105,7 @@ function Traffic({ state }) {
     <section className={`dash__sec${loading && g ? ' is-loading' : ''}`}>
       <div className="dash__head">
         <h2 className="h3">Website visitors <span className="small">Google Analytics</span></h2>
-        {g?.realtime != null && <span className="dash__live"><i aria-hidden="true" />{num(g.realtime)} on the site now</span>}
+        {live && g?.realtime != null && <span className="dash__live"><i aria-hidden="true" />{num(g.realtime)} on the site now</span>}
       </div>
       <Msg kind="error">{err}</Msg>
       {!g ? (loading && <p className="small">Loading…</p>) : !g.configured ? <GaSetup /> : (

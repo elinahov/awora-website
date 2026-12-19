@@ -1193,6 +1193,12 @@ h1, h2, h3, p { margin: 0; }
 
 /* admin: analytics (src/pages/admin/Analytics.jsx) — one series per chart, in the text ink */
 .dash { text-align: left; }
+.dash__filters { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 28px; }
+.dash__dates { display: flex; gap: 10px; flex-wrap: wrap; }
+.dash__dates label { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-soft); }
+.admin .dash__dates input { width: auto; padding: 6px 12px; border-radius: 999px; font-size: 14px; font-family: inherit; color: var(--ink); }
+.dash__span { flex-basis: 100%; margin: 0; }
+.dash__span b { color: var(--ink); }
 .dash__sec { margin-bottom: 56px; transition: opacity .2s; }
 .dash__sec.is-loading { opacity: .5; }
 .dash__head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
@@ -1219,8 +1225,8 @@ h1, h2, h3, p { margin: 0; }
 .dash__card .bars + .bars { margin-top: 18px; }
 .dash__card > .small:last-child { margin-top: 12px; }
 .dash__cardhead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
-.dash .dash__cardhead .chip, .dash .admin__bar .chip { height: 32px; padding: 0 13px; font-size: 13.5px; background: none; border: 1.5px solid var(--line); border-radius: 999px; }
-.dash .dash__cardhead .chip.on, .dash .admin__bar .chip.on { background: var(--ink); color: var(--ivory); border-color: var(--ink); }
+.dash .dash__cardhead .chip, .dash .dash__filters .chip { height: 32px; padding: 0 13px; font-size: 13.5px; background: none; border: 1.5px solid var(--line); border-radius: 999px; }
+.dash .dash__cardhead .chip.on, .dash .dash__filters .chip.on { background: var(--ink); color: var(--ivory); border-color: var(--ink); }
 .dash__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 14px; }
 @media (max-width: 860px) { .dash__grid { grid-template-columns: 1fr; } }
 .dash__setup ol { margin: 12px 0 0; padding-left: 20px; display: grid; gap: 8px; font-size: 15px; line-height: 1.5; }
@@ -1250,3 +1256,4 @@ h1, h2, h3, p { margin: 0; }
 .linechart__tip b { font-size: 15px; font-variant-numeric: tabular-nums; }
 .linechart__tip span { color: var(--ink-soft); }
 .dash .chips { flex-wrap: wrap; }
+.dash .chip:hover { transform: none; }

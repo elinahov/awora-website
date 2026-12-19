@@ -1,14 +1,33 @@
 // POST /api/stats  (admins only, Bearer token)
-//   { action: 'site', days }  → registrations, orders, revenue, products from Supabase
-//   { action: 'ga', days }    → Google Analytics 4 reports (Data API, service account)
+//   { action: 'site', from, to }  → registrations, orders, revenue, products from Supabase
+//   { action: 'ga', from, to }    → Google Analytics 4 reports (Data API, service account)
+// from/to are YYYY-MM-DD, both included, read as Yerevan days; every number is also given for the
+// period of the same length just before (`…Prev`).
 // GA needs GA4_PROPERTY_ID, GA_CLIENT_EMAIL, GA_PRIVATE_KEY (see .env.example); without them
 // the 'ga' action answers { configured: false } and the dashboard shows setup steps.
 import { isAdminRequest, serviceClient } from './_lib.js';
 
 const env = k => process.env[k] || '';
 const DAY = 86400000;
-const clampDays = d => [7, 28, 90, 365].includes(+d) ? +d : 28;
-const isoDay = t => new Date(t).toISOString().slice(0, 10);
+const TZ = 4 * 3600000; // Asia/Yerevan, UTC+4 all year
+const isoDay = t => new Date(t + TZ).toISOString().slice(0, 10); // the Yerevan date of a timestamp
+const dayStart = d => Date.parse(`${d}T00:00:00Z`) - TZ;           // a Yerevan date's first millisecond
+const isDate = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(Date.parse(d));
+
+// The asked period, clamped to today and at most two years; default: the last 28 days.
+export function rangeOf({ from, to } = {}) {
+  const today = isoDay(Date.now());
+  if (!isDate(to) || to > today) to = today;
+  if (!isDate(from) || from > to) from = isoDay(dayStart(to) - 27 * DAY);
+  if (dayStart(to) - dayStart(from) > 730 * DAY) from = isoDay(dayStart(to) - 730 * DAY);
+  const n = Math.round((dayStart(to) - dayStart(from)) / DAY) + 1;
+  const prevTo = isoDay(dayStart(from) - DAY), prevFrom = isoDay(dayStart(from) - n * DAY);
+  return {
+    from, to, n, prevFrom, prevTo,
+    start: dayStart(from), end: dayStart(to) + DAY, prevStart: dayStart(prevFrom),
+    dates: Array.from({ length: n }, (_, i) => isoDay(dayStart(from) + i * DAY))
+  };
+}
 
 export default async function handler(req, res) {
   if (req.method !== 'POST') { res.setHeader('Allow', 'POST'); return res.status(405).json({ error: 'Method not allowed' }); }
@@ -16,12 +35,12 @@ export default async function handler(req, res) {
   if (!db) return res.status(500).json({ error: 'Server is missing SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY' });
   if (!(await isAdminRequest(db, req))) return res.status(403).json({ error: 'Admins only' });
 
-  const { action, days } = req.body || {};
-  const n = clampDays(days);
+  const { action } = req.body || {};
+  const R = rangeOf(req.body);
   res.setHeader('Cache-Control', 'no-store');
   try {
-    if (action === 'site') return res.status(200).json(await siteStats(db, n));
-    if (action === 'ga') return res.status(200).json(await gaStats(n));
+    if (action === 'site') return res.status(200).json(await siteStats(db, R));
+    if (action === 'ga') return res.status(200).json(await gaStats(R));
     return res.status(400).json({ error: 'Unknown action' });
   } catch (e) {
     console.error('[awora] stats', e);
@@ -31,12 +50,8 @@ export default async function handler(req, res) {
 
 /* ── Supabase: accounts, orders, products ─────────────────────────────── */
 
-// One zero-filled value per day for the last `n` days (oldest first).
-function daySeries(n, now = Date.now()) {
-  const out = new Map();
-  for (let i = n - 1; i >= 0; i--) out.set(isoDay(now - i * DAY), 0);
-  return out;
-}
+// One zero-filled value per day of the period (oldest first).
+const daySeries = R => new Map(R.dates.map(d => [d, 0]));
 
 async function allUsers(db) {
   const users = [];
@@ -49,33 +64,33 @@ async function allUsers(db) {
   return users;
 }
 
-export async function siteStats(db, n) {
-  const now = Date.now();
-  const since = now - n * DAY, prevSince = now - 2 * n * DAY;
+export async function siteStats(db, R) {
+  const { start: since, end: until, prevStart: prevSince } = R;
+  const inCur = t => t >= since && t < until;
 
   const [users, ordersRes] = await Promise.all([
     allUsers(db),
     db.from('orders').select('*') // '*' so a database without the gift-card columns (gift_amount) still works
-      .gte('created_at', new Date(prevSince).toISOString()).order('created_at', { ascending: true }).limit(10000)
+      .gte('created_at', new Date(prevSince).toISOString()).lt('created_at', new Date(until).toISOString()).order('created_at', { ascending: true }).limit(10000)
   ]);
   if (ordersRes.error) throw ordersRes.error;
 
   // accounts
   const created = u => Date.parse(u.created_at);
-  const signupsDaily = daySeries(n, now);
+  const signupsDaily = daySeries(R);
   for (const u of users) { const d = isoDay(created(u)); if (signupsDaily.has(d)) signupsDaily.set(d, signupsDaily.get(d) + 1); }
   const buyerRows = await db.from('orders').select('user_id').not('user_id', 'is', null).limit(50000);
   const buyersEver = buyerRows.error ? null : new Set(buyerRows.data.map(r => r.user_id)).size;
 
   // orders (cancelled ones are counted but kept out of revenue)
   const all = ordersRes.data || [];
-  const cur = all.filter(o => Date.parse(o.created_at) >= since);
+  const cur = all.filter(o => inCur(Date.parse(o.created_at)));
   const prev = all.filter(o => Date.parse(o.created_at) < since);
   const live = list => list.filter(o => o.status !== 'cancelled');
   const paid = o => o.total - (o.gift_amount || 0);
   const sum = (list, f) => list.reduce((s, o) => s + f(o), 0);
 
-  const ordersDaily = daySeries(n, now), revenueDaily = daySeries(n, now);
+  const ordersDaily = daySeries(R), revenueDaily = daySeries(R);
   for (const o of live(cur)) {
     const d = isoDay(Date.parse(o.created_at));
     if (ordersDaily.has(d)) { ordersDaily.set(d, ordersDaily.get(d) + 1); revenueDaily.set(d, revenueDaily.get(d) + paid(o)); }
@@ -97,13 +112,13 @@ export async function siteStats(db, n) {
   const liveCur = live(cur);
 
   return {
-    days: n,
+    range: { from: R.from, to: R.to, prevFrom: R.prevFrom, prevTo: R.prevTo, days: R.n },
     users: {
       total: users.length,
       confirmed: users.filter(u => u.email_confirmed_at).length,
-      newInRange: users.filter(u => created(u) >= since).length,
+      newInRange: users.filter(u => inCur(created(u))).length,
       newPrev: users.filter(u => created(u) >= prevSince && created(u) < since).length,
-      activeInRange: users.filter(u => u.last_sign_in_at && Date.parse(u.last_sign_in_at) >= since).length,
+      activeInRange: users.filter(u => u.last_sign_in_at && inCur(Date.parse(u.last_sign_in_at))).length, // by last sign-in, so a past period only counts those who haven't signed in since
       withOrders: buyersEver ?? null,
       daily: [...signupsDaily].map(([date, value]) => ({ date, value }))
     },
@@ -194,11 +209,11 @@ const dim = name => ({ name });
 const met = name => ({ name });
 const eventIn = values => ({ filter: { fieldName: 'eventName', inListFilter: { values } } });
 
-export async function gaStats(n) {
+export async function gaStats(R) {
   if (!env('GA4_PROPERTY_ID') || !env('GA_CLIENT_EMAIL') || !env('GA_PRIVATE_KEY')) return { configured: false };
 
-  const range = { startDate: `${n - 1}daysAgo`, endDate: 'today' };
-  const prevRange = { startDate: `${2 * n - 1}daysAgo`, endDate: `${n}daysAgo` };
+  const range = { startDate: R.from, endDate: R.to };
+  const prevRange = { startDate: R.prevFrom, endDate: R.prevTo };
   const totalsMets = ['activeUsers', 'newUsers', 'sessions', 'screenPageViews', 'engagementRate', 'averageSessionDuration', 'addToCarts', 'ecommercePurchases'];
   const FUNNEL = ['page_view', 'configurator_option', 'add_to_cart', 'purchase'];
 
@@ -232,12 +247,15 @@ export async function gaStats(n) {
 
   return {
     configured: true,
-    days: n,
+    range: { from: R.from, to: R.to, prevFrom: R.prevFrom, prevTo: R.prevTo, days: R.n },
     realtime: live ? rows(live, [], ['activeUsers'])[0]?.activeUsers ?? 0 : null,
     totals: pick(totals),
     totalsPrev: pick(totalsPrev),
-    daily: rows(daily, ['date'], ['activeUsers', 'sessions', 'screenPageViews', 'addToCarts'])
-      .map(r => ({ ...r, date: `${r.date.slice(0, 4)}-${r.date.slice(4, 6)}-${r.date.slice(6)}` })),
+    daily: (() => { // every day of the period, zero-filled
+      const got = new Map(rows(daily, ['date'], ['activeUsers', 'sessions', 'screenPageViews', 'addToCarts'])
+        .map(r => [`${r.date.slice(0, 4)}-${r.date.slice(4, 6)}-${r.date.slice(6)}`, r]));
+      return R.dates.map(date => ({ activeUsers: 0, sessions: 0, screenPageViews: 0, addToCarts: 0, ...got.get(date), date }));
+    })(),
     events: rows(events, ['eventName'], ['eventCount', 'totalUsers']),
     funnel: FUNNEL.map(e => ({ step: e, users: funnelUsers[e] || 0 })),
     pages: rows(pages, ['pagePath'], ['screenPageViews', 'activeUsers']),
