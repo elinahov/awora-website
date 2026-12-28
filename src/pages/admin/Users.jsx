@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../../lib/auth.jsx';
 import { useCatalog } from '../../lib/catalog.jsx';
 import { formatAMD } from '../../lib/config.js';
+import { countryName } from '../../lib/delivery.js';
 import { Msg } from '../../components/Form.jsx';
 import { STATUS_LABEL, fmtDate } from './Orders.jsx';
 
@@ -182,7 +183,7 @@ function Detail({ u, nameOf }) {
     ['Device · language', a ? `${a.device || '—'} · ${a.lang === 'hy' ? 'Armenian' : a.lang === 'en' ? 'English' : '—'}` : '—'],
     ['Last sign-in', u.lastSignInAt ? fmtDate(u.lastSignInAt) : '—'],
     ['Email', u.confirmed ? 'confirmed' : 'not confirmed'],
-    ['Delivery', [u.city, u.address].filter(Boolean).join(', ') || '—']
+    ['Delivery', [countryName(u.country), u.city, u.address].filter(Boolean).join(', ') || '—']
   ];
   return (
     <div className="users__panel">

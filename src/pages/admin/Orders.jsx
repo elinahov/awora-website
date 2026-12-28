@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { supabase } from '../../lib/supabase.js';
 import { formatAMD } from '../../lib/config.js';
+import { countryName, HOME_COUNTRY } from '../../lib/delivery.js';
 import { Msg } from '../../components/Form.jsx';
 
 export const STATUSES = ['new', 'confirmed', 'in_production', 'shipped', 'delivered', 'cancelled'];
@@ -22,7 +23,7 @@ export default function Orders() {
 
   const counts = useMemo(() => Object.fromEntries(STATUSES.map(s => [s, (orders || []).filter(o => o.status === s).length])), [orders]);
   const shown = (orders || []).filter(o => (!status || o.status === status) &&
-    (!q || `${o.number} ${o.name} ${o.phone} ${o.email} ${o.city}`.toLowerCase().includes(q.toLowerCase())));
+    (!q || `${o.number} ${o.name} ${o.phone} ${o.email} ${o.city} ${countryName(o.country)}`.toLowerCase().includes(q.toLowerCase())));
 
   return (
     <div>
@@ -44,7 +45,7 @@ export default function Orders() {
                   <td><Link to={o.id}><b>#{o.number}</b></Link></td>
                   <td>{fmtDate(o.created_at)}</td>
                   <td><Link to={o.id}>{o.name}</Link><br /><span className="small">{o.phone}</span></td>
-                  <td>{o.city}</td>
+                  <td>{o.city}{o.country && o.country !== HOME_COUNTRY && `, ${countryName(o.country)}`}</td>
                   <td>{o.items.reduce((n, i) => n + i.qty, 0)}</td>
                   <td>{formatAMD(o.total - (o.gift_amount || 0), 'en')}{o.gift_amount > 0 && <><br /><span className="small">gift −{formatAMD(o.gift_amount, 'en')}</span></>}</td>
                   <td><span className={`status status--${o.status}`}>{STATUS_LABEL[o.status]}</span></td>

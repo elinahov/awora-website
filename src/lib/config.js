@@ -1,4 +1,5 @@
 import { COVER_SHAPES, PATTERNS, DECOR_SHAPES, DECOR_SIZES, COVER_PRICING, LEVER_SHAPES, SECTION_TYPES, OUTLINE_SHAPES, OUTLINE_SECTION_TYPES, OUTLINE_PRICING, OUTLINE_PATTERNS, COVER_PATTERNS, ITEM_SLOTS } from '../data/seed.js';
+import { mergeDelivery } from './delivery.js';
 
 /* Plate kinds are built from sections around switches/sockets: 'cover' (the full face) and
    'outline' (only the sides). They share the configuration shape but each has its own option lists. */
@@ -130,7 +131,8 @@ export function pricingFromSeed() {
     shapes: map(COVER_SHAPES),
     patterns: map(ALL_PATTERNS),
     sizes: Object.fromEntries(Object.entries(DECOR_SIZES).map(([k, list]) => [k, map(list)])),
-    outline: { first: OUTLINE_PRICING.firstSection, extra: OUTLINE_PRICING.extraSection, shapes: map(OUTLINE_SHAPES) }
+    outline: { first: OUTLINE_PRICING.firstSection, extra: OUTLINE_PRICING.extraSection, shapes: map(OUTLINE_SHAPES) },
+    delivery: mergeDelivery()
   };
 }
 
@@ -152,7 +154,8 @@ export function mergePricing(p) {
       first: p.outline?.first ?? s.outline.first,
       extra: p.outline?.extra ?? s.outline.extra,
       shapes: { ...s.outline.shapes, ...p.outline?.shapes }
-    }
+    },
+    delivery: mergeDelivery(p.delivery)
   };
 }
 

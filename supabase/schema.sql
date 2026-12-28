@@ -261,3 +261,10 @@ end $$;
 
 grant execute on function public.track_visit(text, text, text) to authenticated;
 grant execute on function public.save_cart(jsonb) to authenticated;
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- Country and delivery estimate on orders, country in the saved delivery details. Run once (safe to re-run).
+alter table public.orders add column if not exists country text not null default 'AM';  -- ISO code; 'ZZ' = other country
+alter table public.orders add column if not exists delivery jsonb;                      -- estimate the customer confirmed: { service, cost, days: [from, to], weight }; null = no estimate. Not part of `total`.
+alter table public.profiles add column if not exists country text;
+notify pgrst, 'reload schema';

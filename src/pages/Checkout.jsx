@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useT } from '../i18n.jsx';
 import { useCart } from '../cart.jsx';
@@ -7,7 +7,8 @@ import { useAuth } from '../lib/auth.jsx';
 import { useCatalog } from '../lib/catalog.jsx';
 import { designName } from '../lib/design.js';
 import { formatAMD, isPlate, livePrice } from '../lib/config.js';
-import { Input, Msg } from '../components/Form.jsx';
+import { countryName, countryOptions, estimateDelivery, HOME_COUNTRY, OTHER_COUNTRY } from '../lib/delivery.js';
+import { Input, Msg, Select } from '../components/Form.jsx';
 import { Opts } from '../components/Options.jsx';
 import ProductPreview from '../components/ProductPreview.jsx';
 import { Price, PreorderBanner } from '../components/Preorder.jsx';
@@ -16,7 +17,7 @@ import { GIFT_KEY, normGiftCode } from '../lib/gift.js';
 
 const store = { get: () => { try { return localStorage.getItem(GIFT_KEY) || ''; } catch { return ''; } }, set: v => { try { v ? localStorage.setItem(GIFT_KEY, v) : localStorage.removeItem(GIFT_KEY); } catch { /* private mode */ } } };
 
-const EMPTY = { name: '', phone: '', email: '', via: '', city: '', address: '', note: '' };
+const EMPTY = { name: '', phone: '', email: '', via: '', country: HOME_COUNTRY, city: '', address: '', note: '' };
 // how the shop gets in touch to confirm the order (all use the phone number)
 const VIA = ['whatsapp', 'telegram', 'call'];
 // Default frame sizes in mm: Legrand 86 mm frames (86 × 86 for one gang; each extra gang adds the
@@ -70,6 +71,7 @@ export default function Checkout() {
     const p = auth.profile || {};
     setF(v => ({
       ...v, email: v.email || auth.user.email || '',
+      country: v.city || v.address ? v.country : p.country || v.country, // goes with the saved city and address
       name: v.name || p.name || '', phone: v.phone || p.phone || '', city: v.city || p.city || '', address: v.address || p.address || ''
     }));
   }, [auth?.user, auth?.profile]);
@@ -86,9 +88,22 @@ export default function Checkout() {
   // pre-order wording while PREORDER.on
   const co = k => t(PREORDER.on ? `co.pre.${k}` : `co.${k}`);
 
-  const submit = async e => {
+  // delivery estimate (HayPost tariffs); in Armenia it depends on the city, so it waits for one
+  const needCity = f.country === HOME_COUNTRY && !f.city.trim();
+  const ship = needCity || !lines.length ? null : estimateDelivery({ country: f.country, city: f.city, lines, products, settings: pricing.delivery });
+  const shipTo = f.country === HOME_COUNTRY && f.city.trim() ? f.city.trim() : countryName(f.country, t.lang);
+  const shipDays = ship && t('co.ship.days', { a: ship.days[0], b: ship.days[1] });
+  const about = n => `≈ ${formatAMD(n, t.lang)}`;
+  const askRef = useRef(null);
+
+  // "Place order" shows the delivery estimate first; the order goes out when the customer confirms it
+  const ask = e => {
     e.preventDefault();
     if (!VIA.includes(f.via)) { setErr(t('co.viaErr')); document.getElementById('co-via')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); return; }
+    setErr('');
+    askRef.current?.showModal();
+  };
+  const submit = async () => {
     setBusy(true); setErr('');
     try {
       const headers = { 'Content-Type': 'application/json' };
@@ -108,6 +123,7 @@ export default function Checkout() {
       scrollTo(0, 0);
     } catch (e2) {
       setErr(e2.message === 'Failed to fetch' ? t('auth.err.generic') : e2.message);
+      askRef.current?.close(); // the message shows in the form
     } finally { setBusy(false); }
   };
 
@@ -133,7 +149,7 @@ export default function Checkout() {
         {cart.items.length === 0
           ? <div className="checkout__empty"><p>{t('cart.empty')}</p><Link className="btn btn--ink" to={t.path('/catalog')}>{t('nav.catalog')}</Link></div>
           : <div className="checkout__grid">
-            <form className="form" onSubmit={submit}>
+            <form className="form" onSubmit={ask}>
               {auth?.available && !auth.user && <p className="small">{t('co.signin')} <Link to={t.path('/account')}>{t('co.signinLink')}</Link></p>}
               <fieldset><legend className="h3">{t('co.contact')}</legend>
                 <div className="form__grid">
@@ -170,14 +186,23 @@ export default function Checkout() {
               </fieldset>}
               <fieldset><legend className="h3">{t('co.delivery')}</legend>
                 <div className="form__grid">
+                  <Select className="span2" label={t('f.country')} autoComplete="country" options={countryOptions(t.lang)}
+                    hint={f.country === OTHER_COUNTRY && t('co.ship.other')} {...bind('country')} />
                   <Input label={t('f.city')} required autoComplete="address-level2" maxLength={80} {...bind('city')} />
                   <Input label={t('f.address')} required autoComplete="street-address" maxLength={300} {...bind('address')} />
                   <Input className="span2" label={t('f.note')} textarea rows={3} maxLength={1000} {...bind('note')} />
                 </div>
+                <div className="ship" aria-live="polite">
+                  {ship ? <>
+                    <p><b>{t('co.ship.to', { c: shipTo })}</b></p>
+                    <p className="ship__nums"><b>{about(ship.cost)}</b><span>{shipDays}</span></p>
+                    <p className="small">{t('co.ship.note')}{f.country !== HOME_COUNTRY && ` ${t('co.ship.customs')}`}</p>
+                  </> : <p>{t(needCity ? 'co.ship.needCity' : 'co.ship.none')}</p>}
+                </div>
               </fieldset>
               <input className="hp" tabIndex={-1} autoComplete="off" aria-hidden="true" name="website" value={hp} onChange={e => setHp(e.target.value)} />
               <Msg kind="error">{err}</Msg>
-              <button className="btn btn--ink" disabled={busy}>{busy ? t('co.sending') : `${co('place')} · ${formatAMD(due, t.lang)}`}</button>
+              <button className="btn btn--ink" disabled={busy}>{co('place')}</button>
             </form>
 
             <aside className="card-box summary">
@@ -211,8 +236,29 @@ export default function Checkout() {
                   <Msg kind="error">{giftErr}</Msg>
                 </form>
               )}
+              {ship && <div className="summary__ship">
+                <div><span>{t('co.ship.line')}</span><span>{about(ship.cost)}</span></div>
+                <div><b>{t('co.ship.total')}</b><b>{about(due + ship.cost)}</b></div>
+              </div>}
             </aside>
           </div>}
+        <dialog className="shipask" ref={askRef} aria-labelledby="shipask-t" onCancel={e => { if (busy) e.preventDefault(); }}>
+          <h2 className="h3" id="shipask-t">{t('co.ship.to', { c: shipTo })}</h2>
+          {ship ? <>
+            <dl>
+              <div><dt>{t('co.ship.cost')}</dt><dd>{about(ship.cost)}</dd></div>
+              <div><dt>{t('co.ship.time')}</dt><dd>{shipDays}</dd></div>
+              <div><dt>{t(gift ? 'co.ship.orderGift' : 'co.ship.order')}</dt><dd>{formatAMD(due, t.lang)}</dd></div>
+              <div className="shipask__sum"><dt>{t('co.ship.total')}</dt><dd>{about(due + ship.cost)}</dd></div>
+            </dl>
+            <p>{t('co.ship.note')}{f.country !== HOME_COUNTRY && ` ${t('co.ship.customs')}`}</p>
+          </> : <p>{t('co.ship.none')}</p>}
+          <p>{t('co.ship.contact')}</p>
+          <div className="acc__actions">
+            <button type="button" className="btn btn--ink" disabled={busy} onClick={submit}>{t(busy ? 'co.sending' : 'co.ship.confirm')}</button>
+            <button type="button" className="btn btn--line" disabled={busy} onClick={() => askRef.current?.close()}>{t('co.ship.back')}</button>
+          </div>
+        </dialog>
       </div>
     </section>
   );

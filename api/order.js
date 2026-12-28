@@ -5,6 +5,7 @@ import { AS_PICTURED, configCode, formatAMD, isItem, isPlate, itemColors, itemCo
 import { DECOR_SIZES, ITEM_PARTS, ITEM_SLOTS, MAX_SECTIONS } from '../src/data/seed.js';
 import { PREORDER } from '../src/lib/preorder.js';
 import { normGiftCode } from '../src/lib/gift.js';
+import { countryName, estimateDelivery, HOME_COUNTRY, isCountry, SERVICE_LABEL } from '../src/lib/delivery.js';
 
 const VIA = { whatsapp: 'WhatsApp', telegram: 'Telegram', call: 'Phone call' };
 const MAX_ITEMS = 50, MAX_QTY = 20, RATE_WINDOW_MIN = 10, RATE_MAX = 5;
@@ -52,6 +53,14 @@ function cleanConfig(raw, product, colorIds) {
   };
 }
 
+// Orders columns that arrived in later migrations. If the database doesn't have one yet, its value goes in the note.
+const LATE_COLUMNS = {
+  contact_via: v => `Contact via: ${VIA[v]}`,
+  country: v => `Country: ${countryName(v)}`,
+  delivery: v => `Delivery estimate: ${deliveryText(v)}`
+};
+const deliveryText = d => d ? `about ${formatAMD(d.cost, 'en')}, ${d.days[0]}–${d.days[1]} working days (${SERVICE_LABEL[d.service]}, ~${(d.weight / 1000).toFixed(1)} kg)` : 'none, work it out with the customer';
+
 const sizeText = s => `${s.w} × ${s.h} mm${s.d != null ? `, depth ${s.d} mm` : ''}`;
 
 function orderEmail(order, colorsById) {
@@ -74,7 +83,7 @@ function orderEmail(order, colorsById) {
     <h2 style="margin:0 0 4px">New order #${order.number}</h2>
     <p style="margin:0 0 18px;color:#7a5a66">${esc(new Date(order.created_at).toUTCString())} · ${order.user_id ? 'signed-in customer' : 'guest'} · site language: ${esc(order.lang)}</p>
     <table style="font-size:14px;margin-bottom:18px">
-      ${line('Name', order.name)}${line('Phone', order.phone)}${line('Contact via', VIA[order.contact_via])}${line('Email', order.email)}${line('City', order.city)}${line('Address', order.address)}${line('Note', order.note)}
+      ${line('Name', order.name)}${line('Phone', order.phone)}${line('Contact via', VIA[order.contact_via])}${line('Email', order.email)}${line('Country', countryName(order.country))}${line('City', order.city)}${line('Address', order.address)}${line('Note', order.note)}${line('Delivery estimate', deliveryText(order.delivery))}
     </table>
     <table style="width:100%;border-collapse:collapse;font-size:14px">
       <tr style="text-align:left;background:#FFF9F4"><th style="padding:8px">Item</th><th style="padding:8px">Qty</th><th style="padding:8px;text-align:right">Sum</th></tr>
@@ -100,9 +109,11 @@ export default async function handler(req, res) {
     const customer = {
       name: str(c.name, 120), phone: str(c.phone, 40), email: str(c.email, 160).toLowerCase(),
       city: str(c.city, 80), address: str(c.address, 300), note: str(c.note, 1000) || null,
-      contact_via: VIA[c.via] ? c.via : null
+      contact_via: VIA[c.via] ? c.via : null,
+      country: c.country || HOME_COUNTRY // pages opened before the country field existed don't send one
     };
     if (!customer.contact_via) throw new Bad('Please choose how we should contact you.');
+    if (!isCountry(customer.country)) throw new Bad('Please choose a country.');
     if (!customer.name || !customer.phone || !customer.city || !customer.address) throw new Bad('Please fill in all required fields');
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(customer.email)) throw new Bad('Please enter a valid email');
     if (!/^[+\d][\d\s()-]{5,}$/.test(customer.phone)) throw new Bad('Please enter a valid phone number');
@@ -149,6 +160,12 @@ export default async function handler(req, res) {
     });
     const total = lines.reduce((n, l) => n + l.price * l.qty, 0);
 
+    // Delivery estimate, the same one the customer confirmed. Kept apart from `total`: the shop agrees the final cost.
+    // Gift sets are weighed by their pieces, which may not be in the cart themselves.
+    const pieces = prods.data.flatMap(p => p.details?.includes || []).filter(s => !slugs.includes(s));
+    const extra = pieces.length ? (await db.from('products').select('slug, collection').in('slug', pieces)).data || [] : [];
+    const delivery = estimateDelivery({ country: customer.country, city: customer.city, lines, products: [...prods.data, ...extra], settings: pricing.delivery });
+
     // Gift card: take up to the order total off its balance (locked, so two orders can't spend it twice).
     let gift = null;
     if (b.giftCode) {
@@ -160,14 +177,18 @@ export default async function handler(req, res) {
     }
     const giftCols = gift ? { gift_code: gift.code, gift_amount: gift.amount } : {};
 
-    const row = { ...customer, lang, items: lines, total, user_id: userId, ip, ...giftCols };
+    let row = { ...customer, delivery, lang, items: lines, total, user_id: userId, ip, ...giftCols };
     let { data: order, error } = await db.from('orders').insert(row).select('*').single();
-    // Database not migrated yet (no orders.contact_via column): keep the choice in the note instead.
-    if (error && /contact_via/.test(error.message)) {
-      const { contact_via, ...rest } = row;
-      const via = `Contact via: ${VIA[contact_via]}`;
-      ({ data: order, error } = await db.from('orders').insert({ ...rest, note: rest.note ? `${via}\n${rest.note}` : via }).select('*').single());
+    // Database not migrated yet: move the value of each missing column to the note and try again.
+    const moved = {};
+    for (let col; error && (col = Object.keys(LATE_COLUMNS).find(k => k in row && error.message.includes(`'${k}'`)));) {
+      const { [col]: value, ...rest } = row;
+      moved[col] = value;
+      const text = LATE_COLUMNS[col](value);
+      row = { ...rest, note: rest.note ? `${text}\n${rest.note}` : text };
+      ({ data: order, error } = await db.from('orders').insert(row).select('*').single());
     }
+    if (order) order = { ...order, ...moved };
     if (error) {
       if (gift) await db.rpc('refund_gift_card', { p_code: gift.code, p_amount: gift.amount }); // the order didn't save: give the balance back
       throw new Error(error.message);
@@ -175,7 +196,9 @@ export default async function handler(req, res) {
 
     // Keep the signed-in customer's details for next time.
     if (userId) {
-      await db.from('profiles').upsert({ id: userId, name: customer.name, phone: customer.phone, city: customer.city, address: customer.address, updated_at: new Date().toISOString() });
+      const details = { id: userId, name: customer.name, phone: customer.phone, city: customer.city, address: customer.address, updated_at: new Date().toISOString() };
+      const { error: pErr } = await db.from('profiles').upsert({ ...details, country: customer.country });
+      if (pErr) await db.from('profiles').upsert(details); // no profiles.country column yet
     }
 
     try {

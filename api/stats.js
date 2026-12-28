@@ -306,7 +306,7 @@ export async function userStats(db) {
     return {
       id: u.id, email: u.email, admin: admins.has(u.id),
       createdAt: u.created_at, lastSignInAt: u.last_sign_in_at, confirmed: !!(u.email_confirmed_at || u.confirmed_at),
-      name: p.name || '', phone: p.phone || '', city: p.city || '', address: p.address || '',
+      name: p.name || '', phone: p.phone || '', country: p.country || '', city: p.city || '', address: p.address || '',
       orders: live.length, cancelled: os.length - live.length, spent, avgOrder: live.length ? Math.round(spent / live.length) : 0,
       pieces: Object.values(pcs).reduce((n, q) => n + q, 0), favorite: fav ? { slug: fav[0], qty: fav[1] } : null,
       firstOrderAt: live[0]?.created_at || null, lastOrderAt: live[live.length - 1]?.created_at || null,

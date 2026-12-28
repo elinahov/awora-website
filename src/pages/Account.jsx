@@ -4,7 +4,8 @@ import { useT } from '../i18n.jsx';
 import { useAuth } from '../lib/auth.jsx';
 import { supabase } from '../lib/supabase.js';
 import { formatAMD } from '../lib/config.js';
-import { Input, Msg } from '../components/Form.jsx';
+import { countryOptions, HOME_COUNTRY } from '../lib/delivery.js';
+import { Input, Msg, Select } from '../components/Form.jsx';
 import { track } from '../lib/analytics.js';
 
 export const authError = (t, error) => {
@@ -77,9 +78,9 @@ function AuthForms() {
 function Profile() {
   const t = useT();
   const { profile, saveProfile } = useAuth();
-  const [f, setF] = useState({ name: '', phone: '', city: '', address: '' });
+  const [f, setF] = useState({ name: '', phone: '', country: HOME_COUNTRY, city: '', address: '' });
   const [state, setState] = useState('');
-  useEffect(() => { if (profile) setF({ name: profile.name || '', phone: profile.phone || '', city: profile.city || '', address: profile.address || '' }); }, [profile]);
+  useEffect(() => { if (profile) setF({ name: profile.name || '', phone: profile.phone || '', country: profile.country || HOME_COUNTRY, city: profile.city || '', address: profile.address || '' }); }, [profile]);
   const bind = k => ({ value: f[k], onChange: e => { setF(v => ({ ...v, [k]: e.target.value })); setState(''); } });
   const save = async e => {
     e.preventDefault();
@@ -93,6 +94,7 @@ function Profile() {
       <div className="form__grid">
         <Input label={t('f.name')} autoComplete="name" {...bind('name')} />
         <Input label={t('f.phone')} type="tel" autoComplete="tel" {...bind('phone')} />
+        <Select className="span2" label={t('f.country')} autoComplete="country" options={countryOptions(t.lang)} {...bind('country')} />
         <Input label={t('f.city')} autoComplete="address-level2" {...bind('city')} />
         <Input label={t('f.address')} autoComplete="street-address" {...bind('address')} />
       </div>

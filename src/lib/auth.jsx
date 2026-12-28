@@ -53,7 +53,11 @@ export function AuthProvider({ children }) {
   };
   const saveProfile = useCallback(async patch => {
     const row = { ...profile, ...patch, id: uid, updated_at: new Date().toISOString() };
-    const r = await supabase.from('profiles').upsert(row).select().single();
+    let r = await supabase.from('profiles').upsert(row).select().single();
+    if (r.error?.message.includes("'country'")) { // no profiles.country column yet (supabase/2026-12-delivery.sql)
+      const { country, ...rest } = row;
+      r = await supabase.from('profiles').upsert(rest).select().single();
+    }
     if (!r.error) setProfile(r.data);
     return r;
   }, [profile, uid]);

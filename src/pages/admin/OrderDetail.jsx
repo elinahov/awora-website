@@ -3,6 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '../../lib/supabase.js';
 import { useCatalog } from '../../lib/catalog.jsx';
 import { AS_PICTURED, formatAMD, itemColors } from '../../lib/config.js';
+import { countryName, SERVICE_LABEL } from '../../lib/delivery.js';
 import { ITEM_PARTS } from '../../data/seed.js';
 import ProductPreview from '../../components/ProductPreview.jsx';
 import { Msg, Select, Input } from '../../components/Form.jsx';
@@ -54,6 +55,7 @@ export default function OrderDetail() {
             <dt>Phone</dt><dd><a href={`tel:${o.phone}`}>{o.phone}</a></dd>
             {o.contact_via && <><dt>Contact via</dt><dd><b>{VIA_LABEL[o.contact_via] || o.contact_via}</b></dd></>}
             <dt>Email</dt><dd><a href={`mailto:${o.email}`}>{o.email}</a></dd>
+            {o.country && <><dt>Country</dt><dd>{countryName(o.country)}</dd></>}
             <dt>City</dt><dd>{o.city}</dd>
             <dt>Address</dt><dd>{o.address}</dd>
             {o.note && <><dt>Note</dt><dd>{o.note}</dd></>}
@@ -97,6 +99,11 @@ export default function OrderDetail() {
           <div className="drawer__total"><span><b>To pay</b></span><b>{formatAMD(o.total - o.gift_amount, 'en')}</b></div>
           <p className="small">Cancelling this order doesn't refund the card by itself: raise its balance in Gift cards.</p>
         </>}
+        {o.delivery && <>
+          <div className="drawer__total"><span>Delivery estimate</span><span>≈ {formatAMD(o.delivery.cost, 'en')}</span></div>
+          <p className="small">Not in the total. {SERVICE_LABEL[o.delivery.service]}, {o.delivery.days.join('–')} working days, about {(o.delivery.weight / 1000).toFixed(1)} kg. The customer confirmed this estimate; agree the final cost with them.</p>
+        </>}
+        {o.country && !o.delivery && <p className="small">No delivery estimate was shown for this order: work out the cost with the customer.</p>}
       </div>
     </div>
   );
